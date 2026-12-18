@@ -2,18 +2,27 @@
 
 ## What's in this folder
 
-- `index.html` — home page (hero with the real Capo Testa photo, short intro, link through to Accommodations)
-- `accommodations.html` — card grid of both properties (photo, location, short teaser, price) — click a card to open its full page
-- `casa-bella.html` / `villa-azzurra.html` — one page per property: photo carousel, full description, amenities list, and a booking calendar embed
-- `contact.html` — contact details + message form
-- `css/style.css` — all styling (Mediterranean theme: terracotta, olive, sand, sea blue, off-white; Playfair Display + Nunito Sans)
-- `js/carousel.js` — small dependency-free photo carousel used on the property pages; works with any number of photos (nav arrows/dots auto-hide if there's only one)
-- `images/` — `hero-coast.jpg` is the real photo you sent (Capo Testa); `casa-bella.jpg` and `villa-azzurra.jpg` are still the flat-illustration placeholders — swap in real photos whenever you're ready, keeping the same file names (or add more and list them in the relevant page's `.carousel-track` to grow the carousel)
+The site is now bilingual. **Italian is the main/default language**, served at the root. English lives under `/en/` and is reached via the "EN" link in the nav (the Italian pages link back via "IT").
+
+- `index.html`, `accommodations.html`, `casa-bella.html`, `villa-azzurra.html`, `contact.html` — the **Italian** pages, served at the site root (e.g. `case-in-sardegna.pages.dev/`)
+- `en/` — the same five pages in **English** (e.g. `case-in-sardegna.pages.dev/en/`)
+- `css/style.css` — shared styling for both languages (Mediterranean theme: terracotta, olive, sand, sea blue, off-white; Playfair Display + Nunito Sans)
+- `js/carousel.js` — shared, dependency-free photo carousel used on the property pages; works with any number of photos (nav arrows/dots auto-hide if there's only one)
+- `images/` — shared by both languages. `hero-coast.jpg` is the real photo you sent (Capo Testa); `casa-bella.jpg` and `villa-azzurra.jpg` are still the flat-illustration placeholders — swap in real photos whenever you're ready, keeping the same file names (or add more and list them in the relevant page's `.carousel-track` to grow the carousel)
+
+### Home page structure
+
+- Hero: real photo + "La Tua Fuga in Sardegna" / "Your Sardinia Escape" headline only (no subtext, just the button through to Accommodations)
+- Below it, a single "Who We Are" / "Chi Siamo" section: a richer paragraph about the business plus three short feature highlights (handpicked homes, direct booking, local know-how)
+
+### Keeping the two languages in sync
+
+There's no translation automation here — each language is a separate, plain HTML file. If you change wording on one side, the other side's file needs the same edit by hand (or ask me to mirror a change across both). The two sets of pages share the same `css/`, `js/`, and `images/` folders, so style and photo changes apply to both automatically.
 
 ## Getting it live — GitHub + Cloudflare Pages
 
 1. **Create a GitHub repo.** On github.com, "New repository" → name it (e.g. `case-in-sardegna`) → keep it empty (no README) → Create.
-2. **Upload these files to it.** Easiest way: on the new repo's page, click "uploading an existing file", drag in everything from this folder (keeping the `css/` and `images/` folders), commit.
+2. **Upload these files to it.** Easiest way: on the new repo's page, click "uploading an existing file", drag in everything from this folder — keeping the `css/`, `js/`, `images/`, and `en/` folders intact — commit.
 3. **Connect Cloudflare Pages.** In the Cloudflare dashboard → Workers & Pages → Create → Pages → Connect to Git → pick the repo. Build settings: leave "Framework preset" as None, build command blank, output directory `/`. Deploy.
 4. Cloudflare gives you a free `*.pages.dev` URL immediately. Once your friend approves, point your Namecheap domain at it (Cloudflare's setup screen gives you the exact DNS records to add).
 
