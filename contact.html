@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contact — Case in Sardegna</title>
+<meta name="description" content="Get in touch about your stay at Case in Sardegna.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container">
+    <a href="index.html" class="site-logo">Case in <span>Sardegna</span></a>
+    <button class="nav-toggle" aria-label="Toggle menu" onclick="document.querySelector('.site-nav').classList.toggle('open')">&#9776;</button>
+    <nav class="site-nav">
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="accommodations.html">Accommodations</a></li>
+        <li><a href="contact.html" class="active">Contact</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<div class="page-header">
+  <div class="container">
+    <h1>Get in Touch</h1>
+    <p>Questions about a stay, a special request, or just want to say hello — we'd love to hear from you.</p>
+  </div>
+</div>
+
+<section>
+  <div class="container contact-grid">
+    <div class="contact-info">
+      <h2>Contact Details</h2>
+      <p>We usually reply within one business day.</p>
+      <ul>
+        <li><strong>Email:</strong> info@casesardegna.com</li>
+        <li><strong>Phone:</strong> +39 000 000 0000</li>
+        <li><strong>Location:</strong> Sardinia, Italy</li>
+      </ul>
+      <a href="mailto:info@casesardegna.com" class="btn btn-outline">Email Us Directly</a>
+    </div>
+
+    <div class="contact-form-wrap">
+      <h2>Send a Message</h2>
+      <form class="contact-form" action="#" method="post">
+        <div>
+          <label for="name">Name</label>
+          <input type="text" id="name" name="name" placeholder="Your full name" required>
+        </div>
+        <div>
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" placeholder="you@example.com" required>
+        </div>
+        <div>
+          <label for="message">Message</label>
+          <textarea id="message" name="message" placeholder="Tell us about your stay..." required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Send Message</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-links">
+      <a href="index.html">Home</a>
+      <a href="accommodations.html">Accommodations</a>
+      <a href="contact.html">Contact</a>
+    </div>
+    <p>&copy; 2026 Case in Sardegna. Holiday Homes on the Sardinian Coast.</p>
+  </div>
+</footer>
+
+</body>
+</html>

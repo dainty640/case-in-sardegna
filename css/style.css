@@ -1,0 +1,374 @@
+/* ===========================================================
+   Case in Sardegna — Mediterranean theme
+   Terracotta / Olive / Sand / Sea Blue / Off-white
+   =========================================================== */
+
+:root {
+  --terracotta: #c3643a;
+  --terracotta-dark: #a8502c;
+  --olive: #6b7a4a;
+  --sand: #f2e6d3;
+  --sea-blue: #1f4e5f;
+  --off-white: #fbf8f3;
+  --text-dark: #2e2a26;
+  --text-muted: #6a615a;
+
+  --font-heading: 'Playfair Display', Georgia, serif;
+  --font-body: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  color: var(--text-dark);
+  background: var(--off-white);
+  line-height: 1.6;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-heading);
+  color: var(--sea-blue);
+  margin: 0 0 0.5em;
+  line-height: 1.2;
+}
+
+a { color: inherit; text-decoration: none; }
+
+img { max-width: 100%; display: block; }
+
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* ---------- Header / Nav ---------- */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--off-white);
+  border-bottom: 1px solid rgba(31, 78, 95, 0.1);
+}
+
+.site-header .container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+
+.site-logo {
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--sea-blue);
+}
+
+.site-logo span { color: var(--terracotta); }
+
+.site-nav ul {
+  list-style: none;
+  display: flex;
+  gap: 32px;
+  margin: 0;
+  padding: 0;
+}
+
+.site-nav a {
+  font-weight: 600;
+  color: var(--text-dark);
+  padding: 8px 2px;
+  border-bottom: 2px solid transparent;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.site-nav a:hover,
+.site-nav a.active {
+  color: var(--terracotta);
+  border-color: var(--terracotta);
+}
+
+.nav-toggle {
+  display: none;
+  background: none;
+  border: none;
+  font-size: 1.6rem;
+  color: var(--sea-blue);
+  cursor: pointer;
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  display: inline-block;
+  padding: 14px 32px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-family: var(--font-body);
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.btn:hover { transform: translateY(-1px); }
+
+.btn-primary {
+  background: var(--terracotta);
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background: var(--terracotta-dark);
+  box-shadow: 0 6px 16px rgba(195, 100, 58, 0.35);
+}
+
+.btn-outline {
+  background: transparent;
+  border-color: var(--sea-blue);
+  color: var(--sea-blue);
+}
+
+.btn-outline:hover {
+  background: var(--sea-blue);
+  color: #fff;
+}
+
+.btn-small { padding: 10px 22px; font-size: 0.9rem; }
+
+/* ---------- Hero ---------- */
+
+.hero {
+  position: relative;
+  min-height: 72vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #fff;
+  background: linear-gradient(180deg, rgba(31,78,95,0.45), rgba(46, 42, 38, 0.55)),
+              url('../images/hero-coast.jpg') center/cover no-repeat;
+}
+
+.hero-content { max-width: 680px; padding: 0 24px; }
+
+.hero h1 {
+  color: #fff;
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+  margin-bottom: 0.3em;
+}
+
+.hero p {
+  font-size: 1.15rem;
+  margin-bottom: 1.8em;
+  color: rgba(255,255,255,0.92);
+}
+
+/* ---------- Page header (non-hero pages) ---------- */
+
+.page-header {
+  background: var(--sea-blue);
+  color: #fff;
+  padding: 64px 0 48px;
+  text-align: center;
+}
+
+.page-header h1 { color: #fff; }
+
+.page-header p { color: rgba(255,255,255,0.85); max-width: 560px; margin: 0.5em auto 0; }
+
+/* ---------- Sections ---------- */
+
+section { padding: 72px 0; }
+
+.section-sand { background: var(--sand); }
+
+.section-intro {
+  text-align: center;
+  max-width: 640px;
+  margin: 0 auto 48px;
+}
+
+.section-intro p { color: var(--text-muted); }
+
+/* ---------- Property listing cards ---------- */
+
+.listing {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  align-items: center;
+  background: #fff;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(46, 42, 38, 0.08);
+  margin-bottom: 48px;
+}
+
+.listing:nth-child(even) .listing-photo { order: 2; }
+
+.listing-photo { height: 100%; min-height: 320px; }
+
+.listing-photo img { width: 100%; height: 100%; object-fit: cover; }
+
+.listing-body { padding: 32px 40px 32px 0; }
+
+.listing:nth-child(even) .listing-body { padding: 32px 0 32px 40px; }
+
+.listing-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 16px 0 24px;
+  font-size: 0.92rem;
+  color: var(--text-muted);
+}
+
+.listing-details span {
+  background: var(--sand);
+  padding: 6px 14px;
+  border-radius: 999px;
+}
+
+.listing-price {
+  font-family: var(--font-heading);
+  font-size: 1.4rem;
+  color: var(--terracotta);
+  margin-bottom: 20px;
+}
+
+.listing-price small {
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.listing-actions { display: flex; gap: 14px; flex-wrap: wrap; }
+
+/* ---------- Booking widget ---------- */
+
+.booking-panel {
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 10px 30px rgba(46, 42, 38, 0.08);
+  padding: 32px;
+  margin-top: 24px;
+}
+
+.booking-panel h3 { margin-bottom: 8px; }
+
+.booking-panel p.note {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin-bottom: 20px;
+}
+
+.booking-embed {
+  border: 1px dashed rgba(31, 78, 95, 0.3);
+  border-radius: 12px;
+  min-height: 480px;
+  overflow: hidden;
+}
+
+.booking-embed iframe {
+  width: 100%;
+  height: 480px;
+  border: none;
+  display: block;
+}
+
+/* ---------- Contact ---------- */
+
+.contact-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+}
+
+.contact-info .btn { margin-top: 12px; }
+
+.contact-info ul { list-style: none; padding: 0; margin: 20px 0 0; }
+.contact-info li { margin-bottom: 10px; color: var(--text-muted); }
+.contact-info strong { color: var(--sea-blue); }
+
+form.contact-form { display: flex; flex-direction: column; gap: 16px; }
+
+form.contact-form label {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--sea-blue);
+  margin-bottom: 4px;
+  display: block;
+}
+
+form.contact-form input,
+form.contact-form textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid rgba(31,78,95,0.25);
+  border-radius: 10px;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  background: #fff;
+}
+
+form.contact-form textarea { min-height: 140px; resize: vertical; }
+
+/* ---------- Footer ---------- */
+
+.site-footer {
+  background: var(--sea-blue);
+  color: rgba(255,255,255,0.85);
+  padding: 40px 0;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.site-footer a { color: #fff; font-weight: 600; }
+
+.site-footer .footer-links {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 760px) {
+  .site-nav { display: none; }
+  .nav-toggle { display: block; }
+
+  .site-nav.open {
+    display: block;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: var(--off-white);
+    border-bottom: 1px solid rgba(31,78,95,0.1);
+  }
+
+  .site-nav.open ul {
+    flex-direction: column;
+    gap: 0;
+    padding: 8px 24px 20px;
+  }
+
+  .site-nav.open li { padding: 10px 0; border-top: 1px solid rgba(31,78,95,0.08); }
+
+  .listing { grid-template-columns: 1fr; }
+  .listing-body, .listing:nth-child(even) .listing-body { padding: 24px; }
+  .listing:nth-child(even) .listing-photo { order: 0; }
+  .listing-photo { min-height: 220px; }
+
+  .contact-grid { grid-template-columns: 1fr; }
+}
