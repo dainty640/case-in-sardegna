@@ -67,20 +67,16 @@
           <li>Washing machine</li>
         </ul>
 
-        <div class="listing-price">Price depends on your dates</div>
       </div>
     </div>
 
     <div class="booking-panel">
       <h3>Check availability — Villa Azzurra</h3>
-      <p class="note">Pick your dates below and send us a request — we'll confirm within 24 hours.</p>
-      <div class="booking-embed">
-        <!--
-          Booking widget placeholder.
-          Replace the src below with your Cal.com / Lodgify / Checkfront embed link
-          for Villa Azzurra once the booking provider is chosen.
-        -->
-        <iframe src="https://cal.com/" title="Villa Azzurra booking calendar" loading="lazy"></iframe>
+      <p class="note">Pick your dates below and the price calculates itself. Then send us a request and we'll confirm within 24 hours.</p>
+      <div class="booking-calendar-mount"
+           data-rates="../data/villa-azzurra-rates.json"
+           data-locale="en-GB"
+           data-labels='{"checkin":"Check-in","checkout":"Check-out","nights":"nights","total":"Total","selectCheckin":"Select your check-in date","selectCheckout":"Now select your check-out date","noRate":"No rate available for these dates — contact us for a quote.","minNights":"Minimum stay","request":"Request these dates","nameLabel":"Name","emailLabel":"Email","messageLabel":"Message","namePlaceholder":"Your full name","emailPlaceholder":"you@example.com","messagePlaceholder":"Anything else we should know?","send":"Send request"}'>
       </div>
     </div>
   </div>
@@ -98,5 +94,6 @@
 </footer>
 
 <script src="../js/carousel.js"></script>
+<script src="../js/booking-calendar.js"></script>
 </body>
 </html>

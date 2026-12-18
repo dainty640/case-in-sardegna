@@ -1,0 +1,16 @@
+{
+  "_comment": "Edit this file to update Villa Azzurra's prices and already-booked dates. Dates are YYYY-MM-DD. 'seasons' are the nightly rates for each date range — cover the whole year you want bookable, with no gaps (a date with no season listed can't be booked). 'blocked' are ranges that are already booked elsewhere (e.g. on Airbnb) — add one each time you take a booking through another channel, so this calendar stays accurate.",
+  "currency": "EUR",
+  "minNights": 3,
+  "seasons": [
+    { "from": "2026-12-01", "to": "2027-05-31", "pricePerNight": 70 },
+    { "from": "2027-06-01", "to": "2027-06-30", "pricePerNight": 105 },
+    { "from": "2027-07-01", "to": "2027-08-31", "pricePerNight": 145 },
+    { "from": "2027-09-01", "to": "2027-09-30", "pricePerNight": 105 },
+    { "from": "2027-10-01", "to": "2027-12-31", "pricePerNight": 70 },
+    { "from": "2028-01-01", "to": "2028-05-31", "pricePerNight": 70 }
+  ],
+  "blocked": [
+    { "from": "2027-08-05", "to": "2027-08-12" }
+  ]
+}

@@ -67,20 +67,16 @@
           <li>Lavatrice</li>
         </ul>
 
-        <div class="listing-price">Il prezzo dipende dalle date</div>
       </div>
     </div>
 
     <div class="booking-panel">
       <h3>Verifica la disponibilità — Villa Azzurra</h3>
-      <p class="note">Scegli le date qui sotto e inviaci la richiesta: ti confermeremo entro 24 ore.</p>
-      <div class="booking-embed">
-        <!--
-          Placeholder per il widget di prenotazione.
-          Sostituisci il src qui sotto con il link di embed Cal.com / Lodgify / Checkfront
-          per Villa Azzurra una volta scelto il fornitore di prenotazione.
-        -->
-        <iframe src="https://cal.com/" title="Calendario prenotazioni Villa Azzurra" loading="lazy"></iframe>
+      <p class="note">Scegli le date qui sotto: il prezzo si calcola da solo. Poi inviaci la richiesta e ti confermeremo entro 24 ore.</p>
+      <div class="booking-calendar-mount"
+           data-rates="data/villa-azzurra-rates.json"
+           data-locale="it-IT"
+           data-labels='{"checkin":"Arrivo","checkout":"Partenza","nights":"notti","total":"Totale","selectCheckin":"Seleziona la data di arrivo","selectCheckout":"Ora seleziona la data di partenza","noRate":"Prezzo non disponibile per queste date — contattaci per un preventivo.","minNights":"Soggiorno minimo","request":"Richiedi queste date","nameLabel":"Nome","emailLabel":"Email","messageLabel":"Messaggio","namePlaceholder":"Il tuo nome completo","emailPlaceholder":"tu@esempio.com","messagePlaceholder":"Altro che dovremmo sapere?","send":"Invia richiesta"}'>
       </div>
     </div>
   </div>
@@ -98,5 +94,6 @@
 </footer>
 
 <script src="js/carousel.js"></script>
+<script src="js/booking-calendar.js"></script>
 </body>
 </html>
