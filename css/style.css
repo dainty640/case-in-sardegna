@@ -283,8 +283,9 @@ section { padding: 72px 0; }
 }
 
 .listing-price {
-  font-family: var(--font-heading);
-  font-size: 1.4rem;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 1.05rem;
   color: var(--terracotta);
   margin-bottom: 20px;
 }
@@ -484,12 +485,15 @@ form.contact-form textarea { min-height: 140px; resize: vertical; }
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  flex-wrap: wrap;
 }
 
 .property-card-price {
-  font-family: var(--font-heading);
-  font-size: 1.25rem;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 0.92rem;
   color: var(--terracotta);
+  flex: 1 1 auto;
 }
 
 .property-card-price small {
