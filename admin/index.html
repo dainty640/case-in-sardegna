@@ -1,71 +1,73 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="it">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
-<title>Dashboard — Case in Sardegna</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<title>Pannello — Case in Sardegna</title>
+<link rel="stylesheet" href="/css/fonts.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="stylesheet" href="admin.css">
 </head>
 <body>
 
-<!-- Login -->
+<!-- Accesso -->
 <main id="login-view" class="login" hidden>
   <form id="login-form" class="login-card">
     <div class="brand">Case in <span>Sardegna</span></div>
-    <p class="muted">Owner dashboard</p>
+    <p class="muted">Pannello dei proprietari</p>
     <label for="password">Password</label>
     <input type="password" id="password" autocomplete="current-password" required>
     <p class="error" id="login-error" hidden></p>
-    <button type="submit" class="btn btn-primary">Log in</button>
+    <button type="submit" class="btn btn-primary">Accedi</button>
   </form>
 </main>
 
-<!-- Dashboard -->
+<!-- Pannello -->
 <div id="app-view" hidden>
   <header class="topbar">
-    <div class="brand">Case in <span>Sardegna</span> <small>Dashboard</small></div>
+    <div class="brand">Case in <span>Sardegna</span> <small>Pannello</small></div>
     <div class="topbar-actions">
-      <a href="/" target="_blank" rel="noopener">View site ↗</a>
-      <button type="button" id="logout" class="link-btn">Log out</button>
+      <a href="/" target="_blank" rel="noopener">Vai al sito ↗</a>
+      <button type="button" id="logout" class="link-btn">Esci</button>
     </div>
   </header>
 
   <nav class="tabs" role="tablist">
-    <button type="button" data-tab="requests" class="active">Booking requests <span class="badge" id="badge-requests" hidden></span></button>
-    <button type="button" data-tab="calendar">Calendar</button>
-    <button type="button" data-tab="prices">Prices</button>
-    <button type="button" data-tab="photos">Photos</button>
-    <button type="button" data-tab="messages">Messages <span class="badge" id="badge-messages" hidden></span></button>
-    <button type="button" data-tab="emails">E-mails</button>
+    <button type="button" data-tab="requests" class="active">Richieste <span class="badge" id="badge-requests" hidden></span></button>
+    <button type="button" data-tab="calendar">Calendario</button>
+    <button type="button" data-tab="listings">Alloggi</button>
+    <button type="button" data-tab="prices">Prezzi</button>
+    <button type="button" data-tab="photos">Foto</button>
+    <button type="button" data-tab="messages">Messaggi <span class="badge" id="badge-messages" hidden></span></button>
+    <button type="button" data-tab="emails">Email</button>
+    <button type="button" data-tab="privacy">Privacy</button>
   </nav>
 
   <div id="toast" class="toast" hidden></div>
 
   <main class="content">
 
-    <!-- Requests -->
+    <!-- Richieste -->
     <section data-panel="requests">
       <div class="panel-head">
-        <h1>Booking requests</h1>
+        <h1>Richieste di prenotazione</h1>
         <div class="chips" id="request-filter">
-          <button type="button" data-status="pending" class="active">Pending</button>
-          <button type="button" data-status="confirmed">Confirmed</button>
-          <button type="button" data-status="declined">Declined</button>
-          <button type="button" data-status="all">All</button>
+          <button type="button" data-status="pending" class="active">In attesa</button>
+          <button type="button" data-status="confirmed">Confermate</button>
+          <button type="button" data-status="declined">Rifiutate</button>
+          <button type="button" data-status="all">Tutte</button>
         </div>
       </div>
-      <p class="muted help">Confirming a request greys those dates out on the website straight away. You'll see the e-mail to the guest before it goes out.</p>
+      <p class="muted help">Quando confermi una richiesta, quelle date risultano subito occupate sul sito. Prima dell'invio vedrai l'email destinata all'ospite.</p>
       <div id="request-list" class="cards"></div>
     </section>
 
-    <!-- Calendar -->
+    <!-- Calendario -->
     <section data-panel="calendar" hidden>
       <div class="panel-head">
-        <h1>Calendar</h1>
+        <h1>Calendario</h1>
         <select id="cal-property"></select>
       </div>
       <div class="cal-layout">
@@ -76,113 +78,150 @@
             <button type="button" id="cal-next">›</button>
           </div>
           <div class="cal-grid" id="cal-grid"></div>
-          <div class="legend"><span class="lg-booking">Confirmed booking</span><span class="lg-block">Blocked by you</span><span class="lg-pending">Pending request</span></div>
+          <div class="legend"><span class="lg-booking">Prenotazione confermata</span><span class="lg-block">Bloccato da voi</span><span class="lg-pending">Richiesta in attesa</span></div>
         </div>
         <div>
           <form id="block-form" class="card">
-            <h2>Block dates</h2>
-            <p class="muted">For bookings taken by phone or elsewhere, or days you use the house yourselves.</p>
+            <h2>Blocca date</h2>
+            <p class="muted">Per prenotazioni ricevute per telefono o altrove, o per i giorni in cui usate la casa voi.</p>
             <div class="row2">
-              <div><label>Arrival</label><input type="date" name="checkin" required></div>
-              <div><label>Departure</label><input type="date" name="checkout" required></div>
+              <div><label>Arrivo</label><input type="date" name="checkin" required></div>
+              <div><label>Partenza</label><input type="date" name="checkout" required></div>
             </div>
-            <label>Note (only you see this)</label>
-            <input type="text" name="note" placeholder="e.g. Rossi family, booked by phone">
-            <button type="submit" class="btn btn-primary">Block these dates</button>
+            <label>Nota (visibile solo a voi)</label>
+            <input type="text" name="note" placeholder="es. famiglia Rossi, prenotata per telefono">
+            <button type="submit" class="btn btn-primary">Blocca queste date</button>
           </form>
           <div class="card">
-            <h2>Upcoming bookings &amp; blocks</h2>
+            <h2>Prossime prenotazioni e blocchi</h2>
             <div id="block-list"></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Prices -->
+    <!-- Alloggi -->
+    <section data-panel="listings" hidden>
+      <div class="panel-head">
+        <h1>Alloggi</h1>
+        <button type="button" class="btn btn-primary btn-small" id="listing-new">+ Nuovo alloggio</button>
+      </div>
+      <p class="muted help">Qui modifichi i testi e i dettagli di ogni casa, in italiano e in inglese. Le modifiche sono visibili sul sito appena premi Salva. Un nuovo alloggio parte <strong>nascosto</strong>: aggiungi testi, prezzi e foto, poi spunta "Visibile sul sito".</p>
+      <div id="listing-list" class="cards"></div>
+    </section>
+
+    <!-- Prezzi -->
     <section data-panel="prices" hidden>
-      <div class="panel-head"><h1>Prices</h1></div>
-      <p class="muted help">Set a price per night for each period. Dates not covered by any period can't be booked on the website, so make sure the whole season is covered.</p>
+      <div class="panel-head"><h1>Prezzi</h1></div>
+      <p class="muted help">Imposta un prezzo a notte per ogni periodo. Le date non coperte da nessun periodo non si possono prenotare sul sito, quindi assicurati di coprire tutta la stagione.</p>
       <div id="price-list" class="cards"></div>
     </section>
 
-    <!-- Photos -->
+    <!-- Foto -->
     <section data-panel="photos" hidden>
-      <div class="panel-head"><h1>Photos</h1></div>
-      <p class="muted help">These appear in each house's photo carousel. The <strong>first photo</strong> is also the cover on the "Our homes" page — use the arrows to change the order. Photos are resized automatically, so you can upload them straight from your phone or camera.</p>
+      <div class="panel-head"><h1>Foto</h1></div>
+      <p class="muted help">Queste foto compaiono nella galleria di ogni casa. La <strong>prima foto</strong> è anche la copertina nella pagina "Le nostre case": usa le frecce per cambiare l'ordine. Le foto vengono ridimensionate automaticamente, quindi puoi caricarle direttamente dal telefono o dalla fotocamera.</p>
       <div id="photo-list" class="cards"></div>
     </section>
 
-    <!-- Messages -->
+    <!-- Messaggi -->
     <section data-panel="messages" hidden>
-      <div class="panel-head"><h1>Messages</h1></div>
-      <p class="muted help">Messages sent from the contact page.</p>
+      <div class="panel-head"><h1>Messaggi</h1></div>
+      <p class="muted help">I messaggi inviati dalla pagina Contatti.</p>
       <div id="message-list" class="cards"></div>
     </section>
 
-    <!-- E-mails -->
+    <!-- Email -->
     <section data-panel="emails" hidden>
       <div class="panel-head">
-        <h1>E-mails to guests</h1>
+        <h1>Email agli ospiti</h1>
         <div class="chips" id="email-lang">
           <button type="button" data-lang="it" class="active">Italiano</button>
-          <button type="button" data-lang="en">English</button>
+          <button type="button" data-lang="en">Inglese</button>
         </div>
       </div>
-      <p class="muted help">These texts are used when you confirm or decline a request. Each guest gets the language they used on the website. You can still edit the e-mail for one guest just before sending it.</p>
+      <p class="muted help">Questi testi vengono usati quando confermi o rifiuti una richiesta. Ogni ospite riceve la lingua che ha usato sul sito. Puoi sempre modificare l'email per un singolo ospite subito prima di inviarla.</p>
       <div id="email-status"></div>
       <form id="email-form">
         <div class="card">
-          <h2>Booking confirmed</h2>
-          <label>Subject</label>
+          <h2>Prenotazione confermata</h2>
+          <label>Oggetto</label>
           <input type="text" data-field="confirm.subject">
-          <label>Text</label>
+          <label>Testo</label>
           <textarea data-field="confirm.body" rows="16"></textarea>
-          <button type="button" class="btn btn-outline btn-small email-test" data-type="confirm">Send me a test</button>
+          <button type="button" class="btn btn-outline btn-small email-test" data-type="confirm">Inviami una prova</button>
         </div>
         <div class="card">
-          <h2>Booking declined</h2>
-          <label>Subject</label>
+          <h2>Richiesta rifiutata</h2>
+          <label>Oggetto</label>
           <input type="text" data-field="decline.subject">
-          <label>Text</label>
+          <label>Testo</label>
           <textarea data-field="decline.body" rows="10"></textarea>
-          <button type="button" class="btn btn-outline btn-small email-test" data-type="decline">Send me a test</button>
+          <button type="button" class="btn btn-outline btn-small email-test" data-type="decline">Inviami una prova</button>
         </div>
         <div class="card">
-          <h2>Reply-to address</h2>
-          <p class="muted">When a guest presses "Reply", their answer goes here. Leave empty to use the sender address.</p>
-          <input type="email" id="reply-to" placeholder="e.g. info@yourdomain.it">
+          <h2>Indirizzo per le risposte</h2>
+          <p class="muted">Quando un ospite preme "Rispondi", la sua risposta arriva qui. Lascia vuoto per usare l'indirizzo del mittente.</p>
+          <input type="email" id="reply-to" placeholder="es. info@vostrodominio.it">
         </div>
         <div class="card placeholders">
-          <strong>You can use these in the subject and text</strong> — they're filled in for each guest:
+          <strong>Puoi usare questi segnaposto nell'oggetto e nel testo</strong>: vengono compilati per ogni ospite.
           <div class="ph-list">
-            <code>{name}</code> guest's name · <code>{house}</code> Casa Bella / Villa Azzurra · <code>{checkin}</code> arrival date ·
-            <code>{checkout}</code> departure date · <code>{nights}</code> number of nights · <code>{total}</code> total price · <code>{guests}</code> guests, as they wrote it
+            <code>{nome}</code> nome dell'ospite · <code>{casa}</code> Casa Bella / Villa Azzurra · <code>{arrivo}</code> data di arrivo ·
+            <code>{partenza}</code> data di partenza · <code>{notti}</code> numero di notti · <code>{totale}</code> prezzo totale · <code>{ospiti}</code> ospiti, come li ha scritti
           </div>
         </div>
-        <button type="submit" class="btn btn-primary">Save e-mail texts</button>
+        <button type="submit" class="btn btn-primary">Salva i testi</button>
+      </form>
+    </section>
+
+    <!-- Privacy -->
+    <section data-panel="privacy" hidden>
+      <div class="panel-head">
+        <h1>Informativa sulla privacy</h1>
+        <div class="chips">
+          <a class="btn btn-outline btn-small" href="/privacy" target="_blank" rel="noopener">Vedi pagina IT ↗</a>
+          <a class="btn btn-outline btn-small" href="/en/privacy" target="_blank" rel="noopener">Vedi pagina EN ↗</a>
+        </div>
+      </div>
+      <p class="muted help">Questo testo compare nella pagina "Privacy" del sito (link in fondo a ogni pagina e sotto i moduli). È una <strong>bozza</strong>: completa le parti tra [PARENTESI QUADRE] e falla verificare da chi segue gli aspetti legali e fiscali, poi salva.</p>
+      <div id="privacy-status"></div>
+      <form id="privacy-form">
+        <div class="card">
+          <h2>Italiano</h2>
+          <textarea id="privacy-it" rows="22"></textarea>
+        </div>
+        <div class="card">
+          <h2>Inglese</h2>
+          <textarea id="privacy-en" rows="22"></textarea>
+        </div>
+        <div class="card placeholders">
+          <strong>Formattazione</strong>: una riga vuota inizia un nuovo paragrafo · una riga che inizia con <code>## </code> diventa un titolo · una riga che inizia con <code>- </code> diventa un punto elenco.
+        </div>
+        <button type="submit" class="btn btn-primary">Salva l'informativa</button>
       </form>
     </section>
 
   </main>
 </div>
 
-<!-- Confirm / decline dialog -->
+<!-- Finestra conferma / rifiuto -->
 <div class="modal" id="email-modal" hidden>
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <h2 id="modal-title"></h2>
     <p class="muted" id="modal-intro"></p>
     <p class="warn" id="modal-warn" hidden></p>
-    <label class="check"><input type="checkbox" id="modal-send" checked> Send this e-mail to the guest</label>
+    <label class="check"><input type="checkbox" id="modal-send" checked> Invia questa email all'ospite</label>
     <div id="modal-email">
-      <label>To</label>
+      <label>A</label>
       <input type="text" id="modal-to" readonly>
-      <label>Subject</label>
+      <label>Oggetto</label>
       <input type="text" id="modal-subject">
-      <label>Text</label>
+      <label>Testo</label>
       <textarea id="modal-body" rows="14"></textarea>
     </div>
     <div class="modal-actions">
-      <button type="button" class="btn btn-outline" id="modal-cancel">Cancel</button>
+      <button type="button" class="btn btn-outline" id="modal-cancel">Annulla</button>
       <button type="button" class="btn btn-primary" id="modal-ok"></button>
     </div>
   </div>

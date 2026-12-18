@@ -1,20 +1,58 @@
 // Shared helpers for the Pages Functions (no routes are created from this file).
 //
 // Storage: a Cloudflare D1 database bound to the Pages project as "DB".
-// Tables are created automatically on first use, and seeded with the two
-// properties and some example prices that can be changed from /admin.
+// Tables are created automatically on first use. The listings (houses) live in
+// the "properties" table and are edited from /admin → Alloggi; the two original
+// houses are seeded below with their texts and an example price.
 
-export const PROPERTIES = {
-  "casa-bella": { name: "Casa Bella", minNights: 3, defaultPrice: 95 },
-  "villa-azzurra": { name: "Villa Azzurra", minNights: 3, defaultPrice: 70 },
-};
+const SEED_LISTINGS = [
+  {
+    id: "casa-bella", name: "Casa Bella", min_nights: 3, defaultPrice: 95, sort_order: 0,
+    adults: 4, children: 2, size_m2: 120, bedrooms: 3, fallback_image: "/images/casa-bella.jpg",
+    location_it: "Costa sud, Sardegna", location_en: "South coast, Sardinia",
+    highlight_it: "Vista mare", highlight_en: "Sea view",
+    teaser_it: "Una casa luminosa e ariosa con una terrazza avvolgente affacciata direttamente sul mare.",
+    teaser_en: "A bright, airy home with a wraparound terrace looking straight out to the sea.",
+    description_it: "Una casa luminosa e ariosa con una terrazza avvolgente affacciata direttamente sul mare. Lo spazio living si apre su una veranda ombreggiata, ideale per lunghi pranzi dopo la spiaggia. Perfetta per famiglie che desiderano spazio per distendersi.",
+    description_en: "A bright, airy home with a wraparound terrace looking straight out to the sea. The living space opens onto a shaded veranda, ideal for long lunches after the beach. Perfect for families who want space to spread out.",
+    amenities_it: "Terrazza vista mare\nAria condizionata\nCucina completamente attrezzata\nParcheggio privato\nWi-Fi\nLavatrice",
+    amenities_en: "Sea-view terrace\nAir conditioning\nFully equipped kitchen\nPrivate parking\nWi-Fi\nWashing machine",
+  },
+  {
+    id: "villa-azzurra", name: "Villa Azzurra", min_nights: 3, defaultPrice: 70, sort_order: 1,
+    adults: 2, children: 2, size_m2: 80, bedrooms: 2, fallback_image: "/images/villa-azzurra.jpg",
+    location_it: "Costa nord-ovest, Sardegna", location_en: "North-west coast, Sardinia",
+    highlight_it: "Vista giardino", highlight_en: "Garden view",
+    teaser_it: "Una villa accogliente tra fichi e lavanda, a pochi passi dal paese.",
+    teaser_en: "A cosy villa tucked among fig trees and lavender, a short walk from the village.",
+    description_it: "Una villa accogliente tra fichi e lavanda, a pochi passi dal paese. Stanze semplici e confortevoli e un giardino privato la rendono ideale per un soggiorno più tranquillo.",
+    description_en: "A cosy villa tucked among fig trees and lavender, a short walk from the village. Simple, comfortable rooms and a private garden make it ideal for a quieter kind of stay.",
+    amenities_it: "Giardino privato\nAria condizionata\nCucina completamente attrezzata\nParcheggio gratuito nelle vicinanze\nWi-Fi\nLavatrice",
+    amenities_en: "Private garden\nAir conditioning\nFully equipped kitchen\nFree parking nearby\nWi-Fi\nWashing machine",
+  },
+];
+
+// Editable listing fields (all of them except id/min_nights/currency).
+export const LISTING_TEXT_FIELDS = [
+  "name", "location_it", "location_en", "highlight_it", "highlight_en", "teaser_it", "teaser_en",
+  "description_it", "description_en", "amenities_it", "amenities_en",
+  "cin", // Codice Identificativo Nazionale, required by Italian law on every listing
+];
+export const LISTING_NUMBER_FIELDS = ["adults", "children", "size_m2", "bedrooms"];
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS properties (
      id TEXT PRIMARY KEY,
      name TEXT NOT NULL,
      min_nights INTEGER NOT NULL DEFAULT 1,
-     currency TEXT NOT NULL DEFAULT 'EUR'
+     currency TEXT NOT NULL DEFAULT 'EUR',
+     sort_order INTEGER NOT NULL DEFAULT 0,
+     published INTEGER NOT NULL DEFAULT 1,
+     adults INTEGER, children INTEGER, size_m2 INTEGER, bedrooms INTEGER,
+     fallback_image TEXT,
+     location_it TEXT, location_en TEXT, highlight_it TEXT, highlight_en TEXT,
+     teaser_it TEXT, teaser_en TEXT, description_it TEXT, description_en TEXT,
+     amenities_it TEXT, amenities_en TEXT
    )`,
   `CREATE TABLE IF NOT EXISTS seasons (
      id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -86,30 +124,44 @@ let schemaReady = false;
 
 export async function getDb(env) {
   if (!env.DB) {
-    throw new HttpError(500, "Database not connected: add a D1 binding called DB to this Pages project (see README).");
+    throw new HttpError(500, "Database non collegato: aggiungi un collegamento D1 chiamato DB a questo progetto (vedi README).");
   }
   if (!schemaReady) {
     await env.DB.batch(SCHEMA.map((sql) => env.DB.prepare(sql)));
     // Columns added after the first version; ignore "duplicate column" errors.
-    for (const sql of [
+    const added = [
       "ALTER TABLE messages ADD COLUMN phone TEXT",
       "ALTER TABLE requests ADD COLUMN email_type TEXT",
       "ALTER TABLE requests ADD COLUMN email_sent_at TEXT",
-    ]) {
+      "ALTER TABLE properties ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0",
+      "ALTER TABLE properties ADD COLUMN published INTEGER NOT NULL DEFAULT 1",
+      "ALTER TABLE properties ADD COLUMN fallback_image TEXT",
+      ...LISTING_NUMBER_FIELDS.map((f) => `ALTER TABLE properties ADD COLUMN ${f} INTEGER`),
+      ...LISTING_TEXT_FIELDS.filter((f) => f !== "name").map((f) => `ALTER TABLE properties ADD COLUMN ${f} TEXT`),
+    ];
+    for (const sql of added) {
       try { await env.DB.prepare(sql).run(); } catch (e) { /* already there */ }
     }
-    const { results } = await env.DB.prepare("SELECT id FROM properties").all();
-    const existing = new Set(results.map((r) => r.id));
+
+    const { results } = await env.DB.prepare("SELECT id, location_it FROM properties").all();
+    const existing = new Map(results.map((r) => [r.id, r]));
     const year = new Date().getUTCFullYear();
+    const fields = ["name", "min_nights", "sort_order", "fallback_image", ...LISTING_NUMBER_FIELDS, ...LISTING_TEXT_FIELDS.filter((f) => f !== "name")];
     const seed = [];
-    for (const [id, p] of Object.entries(PROPERTIES)) {
-      if (existing.has(id)) continue;
-      seed.push(env.DB.prepare("INSERT INTO properties (id, name, min_nights) VALUES (?, ?, ?)").bind(id, p.name, p.minNights));
-      // One example price covering this year and next; change it in /admin.
-      seed.push(
-        env.DB.prepare("INSERT INTO seasons (property, start_date, end_date, price) VALUES (?, ?, ?, ?)")
-          .bind(id, `${year}-01-01`, `${year + 1}-12-31`, p.defaultPrice)
-      );
+    for (const p of SEED_LISTINGS) {
+      const row = existing.get(p.id);
+      if (!row) {
+        seed.push(env.DB.prepare(`INSERT INTO properties (id, ${fields.join(", ")}) VALUES (?${", ?".repeat(fields.length)})`)
+          .bind(p.id, ...fields.map((f) => p[f] ?? null)));
+        // One example price covering this year and next; change it in /admin.
+        seed.push(env.DB.prepare("INSERT INTO seasons (property, start_date, end_date, price) VALUES (?, ?, ?, ?)")
+          .bind(p.id, `${year}-01-01`, `${year + 1}-12-31`, p.defaultPrice));
+      } else if (!row.location_it) {
+        // House created by an earlier version without texts: fill them in once.
+        const f2 = fields.filter((f) => f !== "name" && f !== "min_nights");
+        seed.push(env.DB.prepare(`UPDATE properties SET ${f2.map((f) => f + " = ?").join(", ")} WHERE id = ?`)
+          .bind(...f2.map((f) => p[f] ?? null), p.id));
+      }
     }
     if (seed.length) await env.DB.batch(seed);
     schemaReady = true;
@@ -134,14 +186,14 @@ export function json(data, status = 200, headers = {}) {
 export function handleError(err) {
   const status = err instanceof HttpError ? err.status : 500;
   if (status === 500) console.error(err);
-  return json({ error: err.message || "Server error" }, status);
+  return json({ error: err.message || "Errore del server" }, status);
 }
 
 export async function readJson(request) {
   try {
     return await request.json();
   } catch {
-    throw new HttpError(400, "Invalid JSON body");
+    throw new HttpError(400, "Dati non validi");
   }
 }
 
@@ -167,9 +219,17 @@ export function todayUTC() {
   return new Date().toISOString().slice(0, 10);
 }
 
-export function assertProperty(id) {
-  if (!PROPERTIES[id]) throw new HttpError(400, "Unknown property");
-  return id;
+// Throws unless `id` is an existing listing (and, if publishedOnly, a visible one).
+export async function assertProperty(db, id, publishedOnly = false) {
+  if (typeof id !== "string" || !id) throw new HttpError(400, "Casa sconosciuta");
+  const row = await db.prepare("SELECT id, name, published, min_nights, currency FROM properties WHERE id = ?").bind(id).first();
+  if (!row || (publishedOnly && !row.published)) throw new HttpError(404, "Casa sconosciuta");
+  return row;
+}
+
+export function slugify(name) {
+  return String(name).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "casa";
 }
 
 // Nightly prices for a stay; returns null for nights with no price set.

@@ -4,7 +4,7 @@
 
 import {
   getDb, json, handleError, readJson, HttpError, assertProperty, isDate, todayUTC,
-  priceStay, overlapsBlocks, clean, PROPERTIES,
+  priceStay, overlapsBlocks, clean,
 } from "../_lib/db.js";
 import { notify } from "../_lib/mail.js";
 
@@ -15,7 +15,6 @@ export async function onRequestPost({ request, env }) {
     const body = await readJson(request);
     if (body.website) return json({ ok: true }); // honeypot: bots fill hidden fields
 
-    const property = assertProperty(body.property);
     const { checkin, checkout } = body;
     if (!isDate(checkin) || !isDate(checkout) || checkout <= checkin) throw new HttpError(400, "Invalid dates");
     if (checkin < todayUTC()) throw new HttpError(400, "Check-in is in the past");
@@ -25,8 +24,9 @@ export async function onRequestPost({ request, env }) {
     if (!name || !EMAIL_RE.test(email)) throw new HttpError(400, "Please enter your name and a valid email");
 
     const db = await getDb(env);
-    const [prop, seasons, blocks] = await Promise.all([
-      db.prepare("SELECT min_nights, currency FROM properties WHERE id = ?").bind(property).first(),
+    const prop = await assertProperty(db, body.property, true);
+    const property = prop.id;
+    const [seasons, blocks] = await Promise.all([
       db.prepare("SELECT start_date, end_date, price FROM seasons WHERE property = ?").bind(property).all(),
       db.prepare("SELECT id, checkin, checkout FROM blocks WHERE property = ?").bind(property).all(),
     ]);
@@ -47,14 +47,14 @@ export async function onRequestPost({ request, env }) {
         clean(body.phone, 40), clean(body.guests, 40), clean(body.message, 3000), clean(body.lang, 5))
       .run();
 
-    await notify(env, `New booking request — ${PROPERTIES[property].name}, ${checkin} → ${checkout}`, [
+    await notify(env, `Nuova richiesta di prenotazione — ${prop.name}, ${checkin} → ${checkout}`, [
       `${name} <${email}>${body.phone ? " · " + clean(body.phone, 40) : ""}`,
-      `${PROPERTIES[property].name}: ${checkin} → ${checkout} (${nights} nights, ${total} ${prop?.currency || "EUR"})`,
-      body.guests ? `Guests: ${clean(body.guests, 40)}` : "",
+      `${prop.name}: ${checkin} → ${checkout} (${nights} notti, ${total} ${prop.currency || "EUR"})`,
+      body.guests ? `Ospiti: ${clean(body.guests, 40)}` : "",
       "",
       clean(body.message, 3000),
       "",
-      "Confirm or decline it in the dashboard: /admin/",
+      "Conferma o rifiuta dal pannello: /admin/",
     ]);
 
     return json({ ok: true, id: result.meta.last_row_id, nights, total });

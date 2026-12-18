@@ -12,11 +12,11 @@ export async function onRequestGet({ request, env }) {
 }
 
 export async function onRequestPost({ request, env }) {
-  if (!env.ADMIN_PASSWORD) return json({ error: "ADMIN_PASSWORD is not set for this project (see README)." }, 503);
+  if (!env.ADMIN_PASSWORD) return json({ error: "La password ADMIN_PASSWORD non è impostata per questo progetto (vedi README)." }, 503);
   const { password } = await readJson(request).catch(() => ({}));
   if (!(await checkPassword(env, password))) {
     await new Promise((r) => setTimeout(r, 800)); // slow down guessing
-    return json({ error: "Wrong password" }, 401);
+    return json({ error: "Password errata" }, 401);
   }
   return json({ ok: true }, 200, { "set-cookie": await makeSessionCookie(env, isSecure(request)) });
 }

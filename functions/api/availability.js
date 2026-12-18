@@ -6,8 +6,8 @@ import { getDb, json, handleError, assertProperty, addDays, todayUTC } from "../
 
 export async function onRequestGet({ request, env }) {
   try {
-    const property = assertProperty(new URL(request.url).searchParams.get("property"));
     const db = await getDb(env);
+    const property = (await assertProperty(db, new URL(request.url).searchParams.get("property"), true)).id;
     const today = todayUTC();
     const [prop, seasons, blocks] = await Promise.all([
       db.prepare("SELECT min_nights, currency FROM properties WHERE id = ?").bind(property).first(),

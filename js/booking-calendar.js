@@ -91,6 +91,7 @@
               "<div><label>" + esc(L.messageLabel) + '</label><textarea name="message" placeholder="' + esc(L.messagePlaceholder) + '"></textarea></div>' +
               '<p class="booking-error" hidden></p>' +
               '<button type="submit" class="btn btn-primary">' + esc(L.send) + "</button>" +
+              (L.privacyUrl ? '<p class="form-note">' + esc(L.privacyText) + ' <a href="' + esc(L.privacyUrl) + '">' + esc(L.privacyLink) + "</a>.</p>" : "") +
             "</form>" +
           "</div>" +
         "</div>" +

@@ -2,14 +2,15 @@
 (function () {
   "use strict";
 
-  const PROPS = { "casa-bella": "Casa Bella", "villa-azzurra": "Villa Azzurra" };
+  let PROPS = {}; // id → name, filled from the database
+  let listings = [];
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const fmtDate = (k) => new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(k + "T00:00:00Z"));
-  const fmtShort = (k) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(k + "T00:00:00Z"));
+  const fmtDate = (k) => new Intl.DateTimeFormat("it-IT", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(k + "T00:00:00Z"));
+  const fmtShort = (k) => new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(k + "T00:00:00Z"));
   const fmtMoney = (n, c = "EUR") => new Intl.NumberFormat("it-IT", { style: "currency", currency: c, maximumFractionDigits: 2 }).format(n);
-  const fmtWhen = (s) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(s.replace(" ", "T") + "Z"));
+  const fmtWhen = (s) => new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(s.replace(" ", "T") + "Z"));
   const addDays = (k, n) => { const d = new Date(k + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
   const today = new Date().toISOString().slice(0, 10);
 
@@ -23,8 +24,8 @@
     });
     let data = {};
     try { data = await res.json(); } catch (e) { /* empty */ }
-    if (res.status === 401 && path !== "login") { showLogin(); throw new Error("Please log in again"); }
-    if (!res.ok) throw new Error(data.error || "Something went wrong (" + res.status + ")");
+    if (res.status === 401 && path !== "login") { showLogin(); throw new Error("Accedi di nuovo"); }
+    if (!res.ok) throw new Error(data.error || "Qualcosa è andato storto (" + res.status + ")");
     return data;
   }
 
@@ -72,7 +73,8 @@
   let reqFilter = "pending";
 
   async function loadAll() {
-    await Promise.all([loadRequests(), loadBlocks(), loadRates(), loadMessages(), loadEmails(), loadPhotos()]).catch(fail);
+    await loadListings().catch(fail);
+    await Promise.all([loadRequests(), loadBlocks(), loadRates(), loadMessages(), loadEmails(), loadPhotos(), loadPrivacy()]).catch(fail);
   }
   async function loadRequests() { requests = (await api("requests?status=all")).requests; renderRequests(); renderCalendar(); }
   async function loadBlocks() { blocks = (await api("blocks")).blocks; renderBlocks(); renderCalendar(); }
@@ -97,7 +99,7 @@
     const list = requests.filter((r) => reqFilter === "all" || r.status === reqFilter);
     const el = $("#request-list");
     if (!list.length) {
-      el.innerHTML = '<div class="empty">' + (reqFilter === "pending" ? "No new requests — all caught up." : "Nothing here yet.") + "</div>";
+      el.innerHTML = '<div class="empty">' + (reqFilter === "pending" ? "Nessuna nuova richiesta: sei in pari." : "Ancora niente qui.") + "</div>";
       return;
     }
     el.innerHTML = list.map((r) => {
@@ -105,31 +107,31 @@
       const past = r.checkout <= today;
       let actions = "";
       if (r.status === "pending") {
-        actions = '<button class="btn btn-ok btn-small" data-act="confirmed">Confirm</button>' +
-                  '<button class="btn btn-outline btn-small" data-act="declined">Decline</button>';
+        actions = '<button class="btn btn-ok btn-small" data-act="confirmed">Conferma</button>' +
+                  '<button class="btn btn-outline btn-small" data-act="declined">Rifiuta</button>';
       } else if (r.status === "confirmed") {
-        actions = '<button class="btn btn-outline btn-small" data-act="pending">Undo confirmation</button>' +
-                  '<button class="btn btn-danger btn-small" data-act="declined">Cancel booking</button>';
+        actions = '<button class="btn btn-outline btn-small" data-act="pending">Annulla conferma</button>' +
+                  '<button class="btn btn-danger btn-small" data-act="declined" data-cancel="1">Cancella prenotazione</button>';
       } else {
-        actions = '<button class="btn btn-outline btn-small" data-act="pending">Move back to pending</button>';
+        actions = '<button class="btn btn-outline btn-small" data-act="pending">Rimetti in attesa</button>';
       }
       const subject = encodeURIComponent("Case in Sardegna — " + PROPS[r.property] + ", " + fmtShort(r.checkin) + " – " + fmtShort(r.checkout));
-      actions += '<a class="btn btn-outline btn-small" href="mailto:' + esc(r.email) + "?subject=" + subject + '">Reply by email</a>' +
-                 '<button class="btn btn-danger btn-small" data-act="delete" style="margin-left:auto">Delete</button>';
+      actions += '<a class="btn btn-outline btn-small" href="mailto:' + esc(r.email) + "?subject=" + subject + '">Rispondi via email</a>' +
+                 '<button class="btn btn-danger btn-small" data-act="delete" style="margin-left:auto">Elimina</button>';
       return '<article class="card req" data-id="' + r.id + '">' +
         "<div>" +
-          '<div class="req-top"><span class="req-prop">' + esc(PROPS[r.property] || r.property) + '</span><span class="pill pill-' + r.status + '">' + r.status + "</span>" +
-          (past ? '<span class="muted" style="font-size:.8rem">past stay</span>' : "") + "</div>" +
+          '<div class="req-top"><span class="req-prop">' + esc(PROPS[r.property] || r.property) + '</span><span class="pill pill-' + r.status + '">' + ({ pending: "in attesa", confirmed: "confermata", declined: "rifiutata" }[r.status] || r.status) + "</span>" +
+          (past ? '<span class="muted" style="font-size:.8rem">soggiorno passato</span>' : "") + "</div>" +
           '<div class="req-dates">' + fmtDate(r.checkin) + " → " + fmtDate(r.checkout) + "</div>" +
           '<div class="req-meta"><strong>' + esc(r.name) + '</strong> · <a href="mailto:' + esc(r.email) + '">' + esc(r.email) + "</a>" +
             (r.phone ? ' · <a href="tel:' + esc(r.phone) + '">' + esc(r.phone) + "</a>" : "") +
             (r.guests ? " · " + esc(r.guests) : "") + (r.lang ? " · " + esc(r.lang.toUpperCase()) : "") + "</div>" +
-          '<div class="req-meta">Received ' + fmtWhen(r.created_at) + "</div>" +
-          (r.email_sent_at ? '<div class="email-sent">✓ ' + (r.email_type === "confirm" ? "Confirmation" : "Decline") + " e-mail sent " + fmtWhen(r.email_sent_at) + "</div>" : "") +
-          (clash ? '<div class="warn">⚠ These dates overlap a booking that is already confirmed.</div>' : "") +
+          '<div class="req-meta">Ricevuta il ' + fmtWhen(r.created_at) + "</div>" +
+          (r.email_sent_at ? '<div class="email-sent">✓ ' + "Email di " + (r.email_type === "confirm" ? "conferma" : "rifiuto") + " inviata il " + fmtWhen(r.email_sent_at) + "</div>" : "") +
+          (clash ? '<div class="warn">⚠ Queste date si sovrappongono a una prenotazione già confermata.</div>' : "") +
           (r.message ? '<div class="req-msg">' + esc(r.message) + "</div>" : "") +
         "</div>" +
-        '<div class="req-total"><span class="muted">' + r.nights + " night" + (r.nights === 1 ? "" : "s") + "</span><strong>" + fmtMoney(r.total, r.currency) + "</strong></div>" +
+        '<div class="req-total"><span class="muted">' + r.nights + (r.nights === 1 ? " notte" : " notti") + "</span><strong>" + fmtMoney(r.total, r.currency) + "</strong></div>" +
         '<div class="req-actions">' + actions + "</div>" +
       "</article>";
     }).join("");
@@ -142,16 +144,16 @@
     const act = btn.dataset.act;
     try {
       if (act === "delete") {
-        if (!confirm("Delete this request permanently? If it was confirmed, its dates will be freed.")) return;
+        if (!confirm("Eliminare definitivamente questa richiesta? Se era confermata, le date tornano libere.")) return;
         await api("requests/" + id, { method: "DELETE" });
-        toast("Request deleted");
+        toast("Richiesta eliminata");
       } else if ((act === "confirmed" || act === "declined") && requests.find((x) => String(x.id) === id)?.status === "pending") {
         openEmailModal(requests.find((x) => String(x.id) === id), act);
         return;
       } else {
-        if (act === "declined" && btn.textContent.includes("Cancel") && !confirm("Cancel this booking? The dates will become available again on the website.")) return;
+        if (act === "declined" && btn.dataset.cancel && !confirm("Cancellare questa prenotazione? Le date torneranno disponibili sul sito.")) return;
         await api("requests/" + id, { method: "PATCH", body: { status: act } });
-        toast(act === "confirmed" ? "Confirmed — dates are now greyed out on the website" : act === "declined" ? "Declined" : "Moved back to pending");
+        toast(act === "confirmed" ? "Confermata: le date ora sono occupate sul sito" : act === "declined" ? "Rifiutata" : "Rimessa in attesa");
       }
       await Promise.all([loadRequests(), loadBlocks()]);
     } catch (err) { fail(err); }
@@ -159,7 +161,11 @@
 
   // ---------- Calendar ----------
   const calProp = $("#cal-property");
-  calProp.innerHTML = Object.entries(PROPS).map(([id, n]) => '<option value="' + id + '">' + n + "</option>").join("");
+  function fillCalSelect() {
+    const keep = calProp.value;
+    calProp.innerHTML = Object.entries(PROPS).map(([id, n]) => '<option value="' + id + '">' + esc(n) + "</option>").join("");
+    if (keep && PROPS[keep]) calProp.value = keep;
+  }
   let calY = Number(today.slice(0, 4)), calM = Number(today.slice(5, 7)) - 1;
   calProp.addEventListener("change", () => { renderCalendar(); renderBlocks(); });
   $("#cal-prev").addEventListener("click", () => { if (--calM < 0) { calM = 11; calY--; } renderCalendar(); });
@@ -167,9 +173,9 @@
 
   function renderCalendar() {
     const prop = calProp.value;
-    $("#cal-month").textContent = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(calY, calM, 1)));
+    $("#cal-month").textContent = new Intl.DateTimeFormat("it-IT", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(calY, calM, 1)));
     const grid = $("#cal-grid");
-    const wd = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => '<div class="cal-wd">' + d + "</div>").join("");
+    const wd = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"].map((d) => '<div class="cal-wd">' + d + "</div>").join("");
     const first = new Date(Date.UTC(calY, calM, 1));
     const offset = (first.getUTCDay() + 6) % 7;
     const days = new Date(Date.UTC(calY, calM + 1, 0)).getUTCDate();
@@ -180,11 +186,11 @@
       const k = new Date(Date.UTC(calY, calM, d)).toISOString().slice(0, 10);
       let tags = "";
       pb.filter((b) => k >= b.checkin && k < b.checkout).forEach((b) => {
-        const label = b.guest_name || b.note || "Blocked";
+        const label = b.guest_name || b.note || "Bloccato";
         tags += '<span class="tag ' + (b.request_id ? "tag-booking" : "tag-block") + '" title="' + esc(label) + '">' + esc(label) + "</span>";
       });
       pending.filter((r) => k >= r.checkin && k < r.checkout).forEach((r) => {
-        tags += '<span class="tag tag-pending" title="Pending: ' + esc(r.name) + '">' + esc(r.name) + "</span>";
+        tags += '<span class="tag tag-pending" title="In attesa: ' + esc(r.name) + '">' + esc(r.name) + "</span>";
       });
       html += '<div class="cal-day' + (k < today ? " past" : "") + (k === today ? " today" : "") + '"><span class="n">' + d + "</span>" + tags + "</div>";
     }
@@ -195,11 +201,11 @@
     const prop = calProp.value;
     const list = blocks.filter((b) => b.property === prop && b.checkout > today);
     const el = $("#block-list");
-    if (!list.length) { el.innerHTML = '<p class="muted">No upcoming bookings for ' + PROPS[prop] + ".</p>"; return; }
+    if (!list.length) { el.innerHTML = '<p class="muted">Nessuna prenotazione in arrivo per ' + PROPS[prop] + ".</p>"; return; }
     el.innerHTML = list.map((b) =>
       '<div class="block-item" data-id="' + b.id + '"><div><strong>' + fmtShort(b.checkin) + " → " + fmtShort(b.checkout) + "</strong><br>" +
-      '<span class="muted">' + (b.request_id ? "Booking · " + esc(b.guest_name || "") : esc(b.note || "Blocked")) + "</span></div>" +
-      '<button class="btn btn-danger btn-small">' + (b.request_id ? "Cancel" : "Remove") + "</button></div>"
+      '<span class="muted">' + (b.request_id ? "Prenotazione · " + esc(b.guest_name || "") : esc(b.note || "Bloccato")) + "</span></div>" +
+      '<button class="btn btn-danger btn-small">' + (b.request_id ? "Cancella" : "Rimuovi") + "</button></div>"
     ).join("");
   }
 
@@ -209,12 +215,12 @@
     const id = btn.closest("[data-id]").dataset.id;
     const b = blocks.find((x) => String(x.id) === id);
     const msg = b && b.request_id
-      ? "Cancel this booking? The dates become available again and the request goes back to 'pending'."
-      : "Remove this block? The dates become available again on the website.";
+      ? "Cancellare questa prenotazione? Le date tornano libere e la richiesta torna \"in attesa\"."
+      : "Rimuovere questo blocco? Le date torneranno disponibili sul sito.";
     if (!confirm(msg)) return;
     try {
       await api("blocks/" + id, { method: "DELETE" });
-      toast("Dates freed");
+      toast("Date liberate");
       await Promise.all([loadBlocks(), loadRequests()]);
     } catch (err) { fail(err); }
   });
@@ -225,7 +231,7 @@
     try {
       await api("blocks", { method: "POST", body: { property: calProp.value, checkin: f.checkin.value, checkout: f.checkout.value, note: f.note.value } });
       f.reset();
-      toast("Dates blocked — they're now greyed out on the website");
+      toast("Date bloccate: ora risultano occupate sul sito");
       await loadBlocks();
     } catch (err) { fail(err); }
   });
@@ -236,7 +242,7 @@
       '<td><input type="date" class="p-from" value="' + esc(s.from || "") + '" required></td>' +
       '<td><input type="date" class="p-to" value="' + esc(s.to || "") + '" required></td>' +
       '<td><input type="number" class="p-price" min="1" step="1" value="' + esc(s.price ?? "") + '" placeholder="€" required></td>' +
-      '<td class="x"><button type="button" class="link-btn p-del" title="Remove">✕</button></td></tr>';
+      '<td class="x"><button type="button" class="link-btn p-del" title="Rimuovi">✕</button></td></tr>';
   }
 
   function gapsOf(seasons) {
@@ -252,14 +258,14 @@
       const gaps = gapsOf(p.seasons);
       return '<form class="card price-card" data-prop="' + p.id + '">' +
         "<h2>" + esc(p.name) + "</h2>" +
-        '<div class="min-nights"><label>Minimum stay</label><input type="number" class="p-min" min="1" max="60" value="' + p.minNights + '"> <span class="muted">nights</span></div>' +
-        '<table class="price-table"><thead><tr><th>From</th><th>To (incl.)</th><th>€ / night</th><th></th></tr></thead><tbody>' +
+        '<div class="min-nights"><label>Soggiorno minimo</label><input type="number" class="p-min" min="1" max="60" value="' + p.minNights + '"> <span class="muted">notti</span></div>' +
+        '<table class="price-table"><thead><tr><th>Dal</th><th>Al (incluso)</th><th>€ / notte</th><th></th></tr></thead><tbody>' +
         p.seasons.map(rowHtml).join("") + "</tbody></table>" +
-        (gaps.length ? '<p class="warn">⚠ No price set for: ' + gaps.join(", ") + " — those nights can't be booked.</p>" : "") +
-        (last && last < addDays(today, 180) ? '<p class="warn">⚠ Prices end on ' + fmtDate(last) + ". Add the next season so guests can book further ahead.</p>" : "") +
-        (!p.seasons.length ? '<p class="warn">⚠ No prices yet — nothing can be booked for this house.</p>' : "") +
-        '<div class="price-foot"><button type="button" class="btn btn-outline btn-small p-add">+ Add period</button>' +
-        '<button type="submit" class="btn btn-primary btn-small">Save prices</button></div>' +
+        (gaps.length ? '<p class="warn">⚠ Nessun prezzo per: ' + gaps.join(", ") + " — queste notti non si possono prenotare.</p>" : "") +
+        (last && last < addDays(today, 180) ? '<p class="warn">⚠ I prezzi finiscono il ' + fmtDate(last) + ". Aggiungi la stagione successiva così gli ospiti possono prenotare più avanti.</p>" : "") +
+        (!p.seasons.length ? '<p class="warn">⚠ Nessun prezzo inserito: per questa casa non si può prenotare nulla.</p>' : "") +
+        '<div class="price-foot"><button type="button" class="btn btn-outline btn-small p-add">+ Aggiungi periodo</button>' +
+        '<button type="submit" class="btn btn-primary btn-small">Salva prezzi</button></div>' +
       "</form>";
     }).join("");
   }
@@ -280,7 +286,7 @@
     const seasons = $$("tbody tr", f).map((tr) => ({ from: $(".p-from", tr).value, to: $(".p-to", tr).value, price: $(".p-price", tr).value }));
     try {
       await api("rates", { method: "PUT", body: { property: f.dataset.prop, minNights: $(".p-min", f).value, seasons } });
-      toast("Prices saved — the website uses them straight away");
+      toast("Prezzi salvati: il sito li usa subito");
       await loadRates();
     } catch (err) { fail(err); }
   });
@@ -289,15 +295,15 @@
   function renderMessages() {
     setBadge("#badge-messages", messages.filter((m) => !m.is_read).length);
     const el = $("#message-list");
-    if (!messages.length) { el.innerHTML = '<div class="empty">No messages yet.</div>'; return; }
+    if (!messages.length) { el.innerHTML = '<div class="empty">Nessun messaggio per ora.</div>'; return; }
     el.innerHTML = messages.map((m) =>
       '<article class="card msg' + (m.is_read ? "" : " unread") + '" data-id="' + m.id + '">' +
       '<div class="msg-head"><div><strong>' + esc(m.name) + '</strong> · <a href="mailto:' + esc(m.email) + '">' + esc(m.email) + "</a>" +
       (m.phone ? ' · <a href="tel:' + esc(m.phone) + '">' + esc(m.phone) + "</a>" : "") + (m.lang ? ' <span class="muted">· ' + esc(m.lang.toUpperCase()) + "</span>" : "") + '</div><span class="muted">' + fmtWhen(m.created_at) + "</span></div>" +
       '<div class="req-msg">' + esc(m.message) + "</div>" +
-      '<div class="req-actions"><a class="btn btn-outline btn-small" href="mailto:' + esc(m.email) + '?subject=Re%3A%20Case%20in%20Sardegna">Reply by email</a>' +
-      '<button class="btn btn-outline btn-small" data-act="read">' + (m.is_read ? "Mark as unread" : "Mark as read") + "</button>" +
-      '<button class="btn btn-danger btn-small" data-act="delete" style="margin-left:auto">Delete</button></div></article>'
+      '<div class="req-actions"><a class="btn btn-outline btn-small" href="mailto:' + esc(m.email) + '?subject=Re%3A%20Case%20in%20Sardegna">Rispondi via email</a>' +
+      '<button class="btn btn-outline btn-small" data-act="read">' + (m.is_read ? "Segna come non letto" : "Segna come letto") + "</button>" +
+      '<button class="btn btn-danger btn-small" data-act="delete" style="margin-left:auto">Elimina</button></div></article>'
     ).join("");
   }
 
@@ -308,7 +314,7 @@
     const m = messages.find((x) => x.id === id);
     try {
       if (btn.dataset.act === "delete") {
-        if (!confirm("Delete this message?")) return;
+        if (!confirm("Eliminare questo messaggio?")) return;
         await api("messages?id=" + id, { method: "DELETE" });
       } else {
         await api("messages", { method: "PATCH", body: { id, read: !m.is_read } });
@@ -319,25 +325,127 @@
 
 
 
+
+  // ---------- Alloggi (listings) ----------
+  const LANG_FIELDS = [
+    ["location", "Zona", "es. Costa sud, Sardegna", "input"],
+    ["highlight", "Caratteristica principale", "es. Vista mare", "input"],
+    ["teaser", "Frase breve (per la scheda in \"Le nostre case\")", "Una frase che invogli a cliccare", "input"],
+    ["description", "Descrizione", "Lascia una riga vuota per iniziare un nuovo paragrafo", "textarea6"],
+    ["amenities", "Servizi (uno per riga)", "Aria condizionata\nWi-Fi\n…", "textarea6"],
+  ];
+  const openListings = new Set();
+
+  async function loadListings() {
+    listings = (await api("listings")).listings;
+    PROPS = Object.fromEntries(listings.map((l) => [l.id, l.name]));
+    fillCalSelect();
+    renderListings();
+  }
+
+  function listingForm(l) {
+    const field = (name, label, ph, kind) => kind === "input"
+      ? "<label>" + label + '</label><input type="text" name="' + name + '" value="' + esc(l[name] || "") + '" placeholder="' + esc(ph) + '">'
+      : "<label>" + label + '</label><textarea name="' + name + '" rows="6" placeholder="' + esc(ph) + '">' + esc(l[name] || "") + "</textarea>";
+    const num = (name, label) => "<div><label>" + label + '</label><input type="number" min="0" name="' + name + '" value="' + (l[name] ?? "") + '"></div>';
+    const side = (lang, title) => "<div><h3>" + title + "</h3>" + LANG_FIELDS.map(([f, label, ph, kind]) => field(f + "_" + lang, label, lang === "en" ? "" : ph, kind)).join("") + "</div>";
+    return '<form class="listing-form" data-id="' + esc(l.id) + '">' +
+      '<label>Nome della casa</label><input type="text" name="name" value="' + esc(l.name) + '" required>' +
+      '<p class="l-hint">Indirizzo della pagina: <a href="/alloggi/' + esc(l.id) + '" target="_blank" rel="noopener">/alloggi/' + esc(l.id) + "</a> (non cambia se rinomini la casa)</p>" +
+      '<label>CIN — Codice Identificativo Nazionale</label><input type="text" name="cin" value="' + esc(l.cin || "") + '" placeholder="es. IT090000C2XXXXXXXX" style="max-width:360px">' +
+      '<p class="l-hint">Obbligatorio per legge per gli affitti brevi: compare sulla pagina della casa e sulla sua scheda. Si ottiene dalla Banca Dati Strutture Ricettive del Ministero del Turismo.</p>' +
+      '<div class="l-grid4">' + num("adults", "Adulti") + num("children", "Bambini") + num("size_m2", "Metri quadri") + num("bedrooms", "Camere da letto") + "</div>" +
+      '<div class="l-lang">' + side("it", "Italiano") + side("en", "Inglese") + "</div>" +
+      '<p class="l-hint">Se lasci vuoto un campo in inglese, sul sito inglese compare il testo italiano (e viceversa).</p>' +
+      '<label class="check"><input type="checkbox" name="published"' + (l.published ? " checked" : "") + "> Visibile sul sito</label>" +
+      '<div class="l-actions"><button type="submit" class="btn btn-primary btn-small">Salva</button>' +
+      '<button type="button" class="btn btn-outline btn-small" data-act="up">↑ Sposta su</button>' +
+      '<button type="button" class="btn btn-outline btn-small" data-act="down">↓ Sposta giù</button>' +
+      '<button type="button" class="btn btn-danger btn-small" data-act="delete" style="margin-left:auto">Elimina alloggio</button></div>' +
+      "</form>";
+  }
+
+  function renderListings() {
+    const el = $("#listing-list");
+    if (!listings.length) { el.innerHTML = '<div class="empty">Nessun alloggio. Premi "+ Nuovo alloggio" per crearne uno.</div>'; return; }
+    el.innerHTML = listings.map((l) => {
+      const cover = (photos[l.id] && photos[l.id][0] && photos[l.id][0].url) || l.fallback_image || "/images/hero-coast.jpg";
+      return '<details class="card listing-card" data-id="' + esc(l.id) + '"' + (openListings.has(l.id) ? " open" : "") + ">" +
+        '<summary><img src="' + esc(cover) + '" alt=""><div><div class="l-name">' + esc(l.name) + '</div><div class="l-sub">' + esc(l.location_it || "Zona non ancora indicata") + "</div></div>" +
+        '<div class="l-right">' + (l.cin ? "" : '<span class="pill pill-pending">CIN mancante</span>') + '<span class="pill ' + (l.published ? "pill-live" : "pill-hidden") + '">' + (l.published ? "visibile" : "nascosto") + "</span>" +
+        (l.published ? '<a class="btn btn-outline btn-small" href="/alloggi/' + esc(l.id) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">Vedi ↗</a>' : "") +
+        '<span class="chev">›</span></div></summary>' + listingForm(l) + "</details>";
+    }).join("");
+    $$("#listing-list details").forEach((d) => d.addEventListener("toggle", () => { d.open ? openListings.add(d.dataset.id) : openListings.delete(d.dataset.id); }));
+  }
+
+  $("#listing-list").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const body = { id: f.dataset.id, published: f.published.checked };
+    $$("input[name], textarea[name]", f).forEach((el) => { if (el.name !== "published") body[el.name] = el.value; });
+    try {
+      await api("listings", { method: "PUT", body });
+      const hasPrices = (rates.find((r) => r.id === f.dataset.id) || {}).seasons?.length;
+      toast(body.published && !hasPrices ? "Salvato. Attenzione: questa casa non ha ancora prezzi, quindi non si può prenotare (scheda Prezzi)." : "Salvato: le modifiche sono già sul sito", body.published && !hasPrices);
+      await Promise.all([loadListings(), loadRates(), loadPhotos()]);
+    } catch (err) { fail(err); }
+  });
+
+  $("#listing-list").addEventListener("click", async (e) => {
+    const btn = e.target.closest("button[data-act]");
+    if (!btn) return;
+    const id = btn.closest("[data-id]").dataset.id;
+    const order = listings.map((l) => l.id);
+    const i = order.indexOf(id);
+    try {
+      if (btn.dataset.act === "delete") {
+        if (!confirm("Eliminare \"" + PROPS[id] + "\" con le sue foto, i prezzi e i blocchi? L'operazione non si può annullare.")) return;
+        await api("listings?id=" + encodeURIComponent(id), { method: "DELETE" });
+        toast("Alloggio eliminato");
+      } else {
+        const j = btn.dataset.act === "up" ? i - 1 : i + 1;
+        if (j < 0 || j >= order.length) return;
+        [order[i], order[j]] = [order[j], order[i]];
+        await api("listings", { method: "PATCH", body: { order } });
+        toast("Ordine aggiornato sul sito");
+      }
+      await Promise.all([loadListings(), loadRates(), loadPhotos()]);
+    } catch (err) { fail(err); }
+  });
+
+  $("#listing-new").addEventListener("click", async () => {
+    const name = (prompt("Come si chiama il nuovo alloggio? (es. Casa del Faro)") || "").trim();
+    if (!name) return;
+    try {
+      const r = await api("listings", { method: "POST", body: { name } });
+      openListings.add(r.id);
+      await Promise.all([loadListings(), loadRates(), loadPhotos()]);
+      toast("Creato (nascosto). Compila i testi, poi aggiungi prezzi e foto nelle rispettive schede.");
+      const card = $('#listing-list details[data-id="' + r.id + '"]');
+      if (card) card.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (err) { fail(err); }
+  });
+
   // ---------- Photos ----------
   let photos = {};
-  async function loadPhotos() { photos = await api("photos"); renderPhotos(); }
+  async function loadPhotos() { photos = await api("photos"); renderPhotos(); if (listings.length) renderListings(); }
 
   function renderPhotos() {
     $("#photo-list").innerHTML = Object.entries(PROPS).map(([id, name]) => {
       const list = photos[id] || [];
       return '<div class="card" data-prop="' + id + '">' +
-        '<div class="photo-head"><h2>' + name + ' <span class="muted" style="font-size:.9rem;font-family:var(--font-body)">· ' + list.length + " photo" + (list.length === 1 ? "" : "s") + "</span></h2>" +
-        '<label class="btn btn-primary btn-small upload-btn">+ Add photos<input type="file" accept="image/jpeg,image/png,image/webp,image/*" multiple></label></div>' +
+        '<div class="photo-head"><h2>' + name + ' <span class="muted" style="font-size:.9rem;font-family:var(--font-body)">· ' + list.length + " foto</span></h2>" +
+        '<label class="btn btn-primary btn-small upload-btn">+ Aggiungi foto<input type="file" accept="image/jpeg,image/png,image/webp,image/*" multiple></label></div>' +
         '<p class="upload-status" hidden></p>' +
         (list.length
           ? '<div class="photo-grid">' + list.map((p, i) =>
               '<div class="photo" data-id="' + p.id + '"><img src="' + p.url + '" alt="" loading="lazy">' +
-              (i === 0 ? '<span class="cover">Cover</span>' : "") + '<span class="num">' + (i + 1) + "</span>" +
-              '<div class="photo-tools"><span><button data-act="left" title="Move earlier"' + (i === 0 ? " disabled" : "") + '>←</button> ' +
-              '<button data-act="right" title="Move later"' + (i === list.length - 1 ? " disabled" : "") + ">→</button></span>" +
-              '<button data-act="delete" class="del" title="Delete">✕</button></div></div>').join("") + "</div>"
-          : '<div class="empty">No photos uploaded yet — the website is showing the placeholder image for ' + name + ".</div>") +
+              (i === 0 ? '<span class="cover">Copertina</span>' : "") + '<span class="num">' + (i + 1) + "</span>" +
+              '<div class="photo-tools"><span><button data-act="left" title="Sposta prima"' + (i === 0 ? " disabled" : "") + '>←</button> ' +
+              '<button data-act="right" title="Sposta dopo"' + (i === list.length - 1 ? " disabled" : "") + ">→</button></span>" +
+              '<button data-act="delete" class="del" title="Elimina">✕</button></div></div>').join("") + "</div>"
+          : '<div class="empty">Nessuna foto caricata: il sito mostra l\'immagine provvisoria di ' + name + ".</div>") +
       "</div>";
     }).join("");
   }
@@ -346,7 +454,7 @@
   async function preparePhoto(file) {
     let bmp;
     try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); }
-    catch (e) { throw new Error(file.name + ": this browser can't read that file type. Try a JPG or PNG (on iPhone, share/export as JPG)."); }
+    catch (e) { throw new Error(file.name + ": questo browser non riesce a leggere il file. Prova con un JPG o PNG (su iPhone, condividi/esporta come JPG)."); }
     let max = 2000;
     for (let attempt = 0; attempt < 6; attempt++) {
       const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
@@ -358,7 +466,7 @@
       if (blob && blob.size <= 1350000) return { blob, w, h };
       if (attempt >= 1) max = Math.round(max * 0.8);
     }
-    throw new Error(file.name + ": couldn't make this photo small enough");
+    throw new Error(file.name + ": non è stato possibile ridurre abbastanza questa foto");
   }
 
   async function uploadPhoto(prop, file) {
@@ -367,8 +475,8 @@
       method: "POST", headers: { "content-type": "image/jpeg" }, body: blob, credentials: "same-origin",
     });
     const data = await res.json().catch(() => ({}));
-    if (res.status === 401) { showLogin(); throw new Error("Please log in again"); }
-    if (!res.ok) throw new Error(file.name + ": " + (data.error || "upload failed"));
+    if (res.status === 401) { showLogin(); throw new Error("Accedi di nuovo"); }
+    if (!res.ok) throw new Error(file.name + ": " + (data.error || "caricamento non riuscito"));
   }
 
   $("#photo-list").addEventListener("change", async (e) => {
@@ -381,13 +489,13 @@
     status.hidden = false;
     const errors = [];
     for (let i = 0; i < files.length; i++) {
-      status.textContent = "Uploading " + (i + 1) + " of " + files.length + "…";
+      status.textContent = "Caricamento " + (i + 1) + " di " + files.length + "…";
       try { await uploadPhoto(prop, files[i]); } catch (err) { errors.push(err.message); }
     }
     await loadPhotos().catch(fail);
     const done = files.length - errors.length;
-    if (errors.length) toast((done ? done + " uploaded. " : "") + errors.join(" · "), true);
-    else toast(done + " photo" + (done === 1 ? "" : "s") + " added — live on the website now");
+    if (errors.length) toast((done ? done + " caricate. " : "") + errors.join(" · "), true);
+    else toast(done === 1 ? "1 foto aggiunta: già visibile sul sito" : done + " foto aggiunte: già visibili sul sito");
   });
 
   $("#photo-list").addEventListener("click", async (e) => {
@@ -399,15 +507,39 @@
     const i = order.indexOf(id);
     try {
       if (btn.dataset.act === "delete") {
-        if (!confirm("Delete this photo from the website?")) return;
+        if (!confirm("Eliminare questa foto dal sito?")) return;
         await api("photos?id=" + id, { method: "DELETE" });
-        toast("Photo deleted");
+        toast("Foto eliminata");
       } else {
         const j = btn.dataset.act === "left" ? i - 1 : i + 1;
         [order[i], order[j]] = [order[j], order[i]];
         await api("photos", { method: "PUT", body: { property: prop, order } });
       }
       await loadPhotos();
+    } catch (err) { fail(err); }
+  });
+
+  // ---------- Privacy ----------
+  async function loadPrivacy() {
+    const p = await api("privacy");
+    $("#privacy-it").value = p.it;
+    $("#privacy-en").value = p.en;
+    renderPrivacyStatus(p);
+  }
+  function renderPrivacyStatus(p) {
+    const left = [...new Set(unfilled($("#privacy-it").value + "\n" + $("#privacy-en").value))];
+    let html = p.isDraft
+      ? '<div class="notice notice-warn">Sul sito ora compare la <strong>bozza</strong> iniziale. Non è ancora stata salvata una versione vostra.</div>'
+      : '<div class="notice notice-ok">Ultimo salvataggio: <strong>' + fmtDate(p.updated) + "</strong></div>";
+    if (left.length) html += '<div class="notice notice-warn">Ancora da compilare: ' + esc(left.join(", ")) + "</div>";
+    $("#privacy-status").innerHTML = html;
+  }
+  $("#privacy-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      await api("privacy", { method: "PUT", body: { it: $("#privacy-it").value, en: $("#privacy-en").value } });
+      toast("Informativa salvata: è già online");
+      await loadPrivacy();
     } catch (err) { fail(err); }
   });
 
@@ -426,18 +558,20 @@
       total: new Intl.NumberFormat(loc, { style: "currency", currency: r.currency || "EUR" }).format(r.total),
       guests: r.guests || "",
     };
-    return text.replace(/\{(name|house|checkin|checkout|nights|total|guests)\}/g, (_, k) => vals[k]);
+    // Italian placeholder names, with the earlier English names still accepted.
+    const alias = { nome: "name", casa: "house", arrivo: "checkin", partenza: "checkout", notti: "nights", totale: "total", ospiti: "guests" };
+    return text.replace(/\{(nome|casa|arrivo|partenza|notti|totale|ospiti|name|house|checkin|checkout|nights|total|guests)\}/g, (_, k) => vals[alias[k] || k]);
   }
-  const unfilled = (t) => (t.match(/\[[A-ZÀ-Ý][A-ZÀ-Ý ]{1,40}\]/g) || []);
+  const unfilled = (t) => (t.match(/\[[A-ZÀ-Ý0-9][A-ZÀ-Ý0-9 ,.]{1,50}\]/g) || []);
 
   function renderEmailTab() {
     const st = $("#email-status");
     if (!emailCfg.configured) {
-      st.innerHTML = '<div class="notice notice-warn"><strong>E-mail sending isn\'t switched on yet.</strong> You can write and save the texts now; ' +
-        "they'll start going out once a sender address on your own domain is connected (see README → \"E-mails to guests\"). Until then, confirming and declining still work — just without the e-mail.</div>";
+      st.innerHTML = '<div class="notice notice-warn"><strong>L\'invio delle email non è ancora attivo.</strong> Puoi già scrivere e salvare i testi: ' +
+        "partiranno appena sarà collegato un indirizzo mittente sul vostro dominio (vedi README → \"E-mails to guests\"). Nel frattempo puoi confermare e rifiutare normalmente, solo senza email.</div>";
     } else {
-      st.innerHTML = '<div class="notice notice-ok">E-mails are sent from <strong>' + esc(emailCfg.from) + "</strong>" +
-        (emailCfg.notifyEmail ? " · tests and alerts go to <strong>" + esc(emailCfg.notifyEmail) + "</strong>" : "") + "</div>";
+      st.innerHTML = '<div class="notice notice-ok">Le email partono da <strong>' + esc(emailCfg.from) + "</strong>" +
+        (emailCfg.notifyEmail ? " · test e avvisi arrivano a <strong>" + esc(emailCfg.notifyEmail) + "</strong>" : "") + "</div>";
     }
     $$("#email-form [data-field]").forEach((el) => {
       const [type, key] = el.dataset.field.split(".");
@@ -446,7 +580,7 @@
     $("#reply-to").value = emailCfg.replyTo || "";
     const missing = unfilled(JSON.stringify(emailCfg.templates));
     if (missing.length) {
-      st.insertAdjacentHTML("beforeend", '<div class="notice notice-warn">Still to fill in: ' + esc([...new Set(missing)].join(", ")) + " — replace these with the real details (in both languages).</div>");
+      st.insertAdjacentHTML("beforeend", '<div class="notice notice-warn">Ancora da compilare: ' + esc([...new Set(missing)].join(", ")) + " — sostituiscili con i dati reali (in entrambe le lingue).</div>");
     }
   }
 
@@ -470,7 +604,7 @@
     keepEmailEdits();
     try {
       await api("emails", { method: "PUT", body: { templates: emailCfg.templates, replyTo: emailCfg.replyTo } });
-      toast("E-mail texts saved");
+      toast("Testi delle email salvati");
       await loadEmails();
     } catch (err) { fail(err); }
   });
@@ -481,7 +615,7 @@
     const t = emailCfg.templates[b.dataset.type][emailLang];
     try {
       const r = await api("emails", { method: "POST", body: { subject: fillTemplate(t.subject, sample, emailLang), body: fillTemplate(t.body, sample, emailLang) } });
-      toast("Test sent to " + r.to);
+      toast("Email di prova inviata a " + r.to);
     } catch (err) { fail(err); }
   }));
 
@@ -492,19 +626,19 @@
     const type = act === "confirmed" ? "confirm" : "decline";
     const t = emailCfg.templates ? emailCfg.templates[type][lang] : { subject: "", body: "" };
     modalCtx = { r, act };
-    $("#modal-title").textContent = (act === "confirmed" ? "Confirm booking — " : "Decline request — ") + r.name;
+    $("#modal-title").textContent = (act === "confirmed" ? "Conferma prenotazione — " : "Rifiuta richiesta — ") + r.name;
     $("#modal-intro").textContent = PROPS[r.property] + ", " + fmtDate(r.checkin) + " → " + fmtDate(r.checkout) +
-      (act === "confirmed" ? ". The dates will be greyed out on the website." : ".");
-    $("#modal-to").value = r.name + " <" + r.email + ">  ·  " + (lang === "en" ? "English" : "Italiano");
+      (act === "confirmed" ? ". Le date risulteranno occupate sul sito." : ".");
+    $("#modal-to").value = r.name + " <" + r.email + ">  ·  " + (lang === "en" ? "Inglese" : "Italiano");
     $("#modal-subject").value = fillTemplate(t.subject, r, lang);
     $("#modal-body").value = fillTemplate(t.body, r, lang);
     const send = $("#modal-send");
     send.disabled = !emailCfg.configured;
     send.checked = emailCfg.configured;
     const warn = [];
-    if (!emailCfg.configured) warn.push("E-mail sending isn't switched on yet, so no e-mail will go out — reply to the guest yourself.");
+    if (!emailCfg.configured) warn.push("L'invio delle email non è ancora attivo, quindi non partirà nessuna email: rispondi tu all'ospite.");
     const left = unfilled($("#modal-body").value + $("#modal-subject").value);
-    if (left.length) warn.push("The text still contains " + [...new Set(left)].join(", ") + " — fill it in below, or set it once in the E-mails tab.");
+    if (left.length) warn.push("Il testo contiene ancora " + [...new Set(left)].join(", ") + ": compilalo qui sotto, oppure una volta per tutte nella scheda Email.");
     $("#modal-warn").textContent = warn.join(" ");
     $("#modal-warn").hidden = !warn.length;
     syncModal();
@@ -514,7 +648,7 @@
     const on = $("#modal-send").checked;
     $("#modal-email").style.opacity = on ? 1 : 0.45;
     $$("#modal-email input:not([readonly]), #modal-email textarea").forEach((el) => (el.disabled = !on));
-    $("#modal-ok").textContent = (modalCtx?.act === "confirmed" ? "Confirm booking" : "Decline request") + (on ? " & send e-mail" : "");
+    $("#modal-ok").textContent = (modalCtx?.act === "confirmed" ? "Conferma prenotazione" : "Rifiuta richiesta") + (on ? " e invia email" : "");
   }
   $("#modal-send").addEventListener("change", syncModal);
   $("#modal-cancel").addEventListener("click", () => { $("#email-modal").hidden = true; });
@@ -527,9 +661,9 @@
     try {
       const res = await api("requests/" + r.id, { method: "PATCH", body });
       $("#email-modal").hidden = true;
-      const what = act === "confirmed" ? "Confirmed — dates greyed out on the website" : "Declined";
-      if (res.emailError) toast(what + ", but the e-mail failed: " + res.emailError, true);
-      else toast(what + (res.emailSent ? " · e-mail sent to " + r.email : ""));
+      const what = act === "confirmed" ? "Confermata: date occupate sul sito" : "Rifiutata";
+      if (res.emailError) toast(what + ", ma l'email non è partita: " + res.emailError, true);
+      else toast(what + (res.emailSent ? " · email inviata a " + r.email : ""));
       await Promise.all([loadRequests(), loadBlocks()]);
     } catch (err) { fail(err); }
     finally { ok.disabled = false; }
@@ -541,14 +675,14 @@
     .then((d) => {
       if (!d.configured) {
         showLogin();
-        $("#login-error").textContent = "The admin password hasn't been set up yet (ADMIN_PASSWORD — see README).";
+        $("#login-error").textContent = "La password di amministrazione non è ancora stata impostata (ADMIN_PASSWORD — vedi README).";
         $("#login-error").hidden = false;
       } else if (d.loggedIn) showApp();
       else showLogin();
     })
     .catch(() => {
       showLogin();
-      $("#login-error").textContent = "Can't reach the server. Is the site deployed on Cloudflare Pages with Functions?";
+      $("#login-error").textContent = "Impossibile raggiungere il server. Riprova tra poco.";
       $("#login-error").hidden = false;
     });
 

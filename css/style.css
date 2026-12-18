@@ -648,9 +648,10 @@ form.booking-form textarea { min-height: 90px; resize: vertical; }
    Accommodations — card grid
    =========================================================== */
 
+/* Adapts to the number of houses: 1–2 share the row, 3 fit side by side on wide screens. */
 .property-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   gap: 32px;
 }
 
@@ -711,9 +712,6 @@ form.booking-form textarea { min-height: 90px; resize: vertical; }
   flex-wrap: wrap;
 }
 
-@media (max-width: 760px) {
-  .property-grid { grid-template-columns: 1fr; }
-}
 
 /* ===========================================================
    Property detail page
@@ -744,6 +742,30 @@ form.booking-form textarea { min-height: 90px; resize: vertical; }
 }
 
 .detail-info .listing-details { margin: 20px 0 24px; }
+
+.detail-description p { margin: 0 0 1em; }
+
+.amenities-title { font-size: 1.1rem; margin-top: 24px; }
+
+/* Listing page: less empty space above the breadcrumb, button down to the calendar. */
+section.listing-section { padding-top: clamp(20px, 3vw, 36px); }
+.detail-cin { font-size: 0.82rem; color: var(--text-muted); letter-spacing: 0.02em; margin: -10px 0 18px; }
+.detail-cta { margin-top: 4px; }
+.booking-panel { scroll-margin-top: 96px; }
+.property-card-cin { font-size: 0.75rem; color: var(--text-muted); margin-right: auto; }
+
+/* Home: houses row */
+.home-homes .section-intro { margin-bottom: 36px; }
+.home-homes .property-grid { margin-bottom: 8px; }
+
+/* Privacy page */
+.legal-text { max-width: 780px; }
+.legal-text h2 { font-size: 1.35rem; margin-top: 1.6em; }
+.legal-text p, .legal-text li { color: var(--text-dark); }
+.legal-text ul { padding-left: 1.2em; }
+.legal-updated { color: var(--text-muted); font-size: 0.9rem; }
+.form-note { font-size: 0.82rem; color: var(--text-muted); margin: 0; }
+.form-note a, .legal-text a { color: var(--sea-blue); text-decoration: underline; }
 
 .detail-amenities {
   list-style: none;

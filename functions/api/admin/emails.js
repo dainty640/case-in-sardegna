@@ -42,12 +42,12 @@ export async function onRequestPut({ request, env }) {
         const t = body.templates?.[type]?.[lang] || {};
         const subject = clean(t.subject, 200);
         const text = clean(t.body, 10000);
-        if (!subject || !text) throw new HttpError(400, `The ${type === "confirm" ? "confirmation" : "decline"} e-mail (${lang.toUpperCase()}) needs a subject and a text`);
+        if (!subject || !text) throw new HttpError(400, `L'email di ${type === "confirm" ? "conferma" : "rifiuto"} (${lang.toUpperCase()}) deve avere un oggetto e un testo`);
         templates[type][lang] = { subject, body: text };
       }
     }
     const replyTo = clean(body.replyTo, 200);
-    if (replyTo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(replyTo)) throw new HttpError(400, "The reply-to address doesn't look like an e-mail address");
+    if (replyTo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(replyTo)) throw new HttpError(400, "L'indirizzo per le risposte non sembra un indirizzo email valido");
     const db = await getDb(env);
     await db.batch([setSettingStmt(db, "email_templates", templates), setSettingStmt(db, "reply_to", replyTo)]);
     return json({ ok: true });
@@ -59,11 +59,11 @@ export async function onRequestPut({ request, env }) {
 export async function onRequestPost({ request, env }) {
   try {
     const { subject, body } = await readJson(request);
-    if (!env.NOTIFY_EMAIL) throw new HttpError(400, "Set NOTIFY_EMAIL in the Cloudflare settings to receive test e-mails.");
+    if (!env.NOTIFY_EMAIL) throw new HttpError(400, "Imposta NOTIFY_EMAIL nelle impostazioni di Cloudflare per ricevere le email di prova.");
     const db = await getDb(env);
     const r = await sendEmail(env, {
       to: env.NOTIFY_EMAIL,
-      subject: "[TEST] " + clean(subject, 200),
+      subject: "[PROVA] " + clean(subject, 200),
       text: clean(body, 10000),
       replyTo: (await getSetting(db, "reply_to", "")) || undefined,
     });

@@ -23,14 +23,14 @@ export async function onRequestGet({ env }) {
 export async function onRequestPost({ request, env }) {
   try {
     const body = await readJson(request);
-    const property = assertProperty(body.property);
     const { checkin, checkout } = body;
     if (!isDate(checkin) || !isDate(checkout) || checkout <= checkin) {
-      throw new HttpError(400, "Choose an arrival date and a later departure date");
+      throw new HttpError(400, "Scegli una data di arrivo e una data di partenza successiva");
     }
     const db = await getDb(env);
+    const property = (await assertProperty(db, body.property)).id;
     const { results } = await db.prepare("SELECT id, checkin, checkout FROM blocks WHERE property = ?").bind(property).all();
-    if (overlapsBlocks(results, checkin, checkout)) throw new HttpError(409, "These dates overlap an existing booking/block");
+    if (overlapsBlocks(results, checkin, checkout)) throw new HttpError(409, "Queste date si sovrappongono a una prenotazione o a un blocco esistente");
     const r = await db
       .prepare("INSERT INTO blocks (property, checkin, checkout, note) VALUES (?, ?, ?, ?)")
       .bind(property, checkin, checkout, clean(body.note, 200))

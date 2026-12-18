@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title data-slot="title">Case in Sardegna</title>
+<meta name="description" content="" data-slot="meta-description">
+<link rel="canonical" href="" data-slot="canonical">
+<link rel="alternate" hreflang="it" href="" data-slot="alt-it">
+<link rel="alternate" hreflang="en" href="" data-slot="alt-en">
+<link rel="alternate" hreflang="x-default" href="" data-slot="alt-x">
+<meta property="og:type" content="website">
+<meta property="og:title" content="" data-slot="og-title">
+<meta property="og:description" content="" data-slot="og-description">
+<meta property="og:image" content="" data-slot="og-image">
+<meta property="og:url" content="" data-slot="og-url">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/fonts/nunito-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/playfair-display-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/fonts.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#1f4e5f">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container">
+    <a href="/en/index.html" class="site-logo">Case in <span>Sardegna</span></a>
+    <button class="nav-toggle" aria-label="Toggle menu" onclick="document.querySelector('.site-nav').classList.toggle('open')">&#9776;</button>
+    <nav class="site-nav">
+      <ul>
+        <li><a href="/en/index.html">Home</a></li>
+        <li><a href="/en/accommodations.html" class="active">Accommodations</a></li>
+        <li><a href="/en/contact.html">Contact</a></li>
+        <li class="lang-switch"><a href="" data-slot="lang">IT</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<section class="listing-section">
+  <div class="container">
+    <div class="breadcrumb">
+      <a href="/en/accommodations.html">Accommodations</a> / <span data-slot="breadcrumb-name"></span>
+    </div>
+
+    <div class="detail-grid">
+      <div class="detail-photos">
+        <div class="carousel">
+          <div class="carousel-track" data-slot="photos"></div>
+          <button class="carousel-btn carousel-prev" aria-label="Previous photo">&#8249;</button>
+          <button class="carousel-btn carousel-next" aria-label="Next photo">&#8250;</button>
+          <div class="carousel-dots"></div>
+        </div>
+      </div>
+
+      <div class="detail-info">
+        <div class="detail-location" data-slot="location"></div>
+        <h1 data-slot="name"></h1>
+        <div class="detail-description" data-slot="description"></div>
+
+        <div class="listing-details" data-slot="details"></div>
+        <p class="detail-cin" data-slot="cin"></p>
+
+        <h3 class="amenities-title" data-slot="amenities-title">Amenities</h3>
+        <ul class="detail-amenities" data-slot="amenities"></ul>
+
+        <a href="#availability" class="btn btn-primary detail-cta">See dates and prices <span aria-hidden="true">↓</span></a>
+
+      </div>
+    </div>
+
+    <div class="booking-panel" id="availability">
+      <h3>Check availability — <span data-slot="booking-name"></span></h3>
+      <p class="note">Pick your dates below and the price calculates itself. Then send us a request and we'll confirm within 24 hours.</p>
+      <div class="booking-calendar-mount"
+           data-property="" data-slot="booking-mount"
+           data-locale="en-GB"
+           data-labels='{"checkin": "Check-in", "checkout": "Check-out", "nights": "nights", "night": "night", "total": "Total", "selectCheckin": "Select your check-in date", "selectCheckout": "Now select your check-out date", "noRate": "Some of these dates don&#39;t have a price yet — drop us a line and we&#39;ll get right back to you.", "minNights": "Minimum stay", "available": "Available", "selected": "Your stay", "booked": "Booked", "nameLabel": "Name", "emailLabel": "Email", "phoneLabel": "Phone (optional)", "guestsLabel": "Guests", "messageLabel": "Message", "namePlaceholder": "Your full name", "emailPlaceholder": "you@example.com", "guestsPlaceholder": "e.g. 2 adults, 1 child", "messagePlaceholder": "Anything else we should know?", "send": "Send request", "sending": "Sending…", "success": "Thank you! Your request is on its way. We&#39;ll get back to you within 24 hours.", "error": "Something went wrong. Please try again or reach us via the contact page.", "unavailable": "The calendar can&#39;t be loaded right now — drop us a line for availability.", "privacyText": "We only use your details to handle your booking, as explained in our", "privacyLink": "privacy policy", "privacyUrl": "/en/privacy"}'>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-logo">Case in <span>Sardegna</span></div>
+    <div class="footer-links">
+      <a href="/en/index.html">Home</a>
+      <a href="/en/accommodations.html">Accommodations</a>
+      <a href="/en/contact.html">Contact</a>
+      <a href="/en/privacy">Privacy</a>
+    </div>
+    <p>&copy; 2026 Case in Sardegna. Holiday homes on the Sardinian coast.</p>
+  </div>
+</footer>
+
+<script src="/js/carousel.js"></script>
+<script src="/js/booking-calendar.js"></script>
+</body>
+</html>

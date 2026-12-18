@@ -10,7 +10,7 @@ export async function onRequestGet({ request, env }) {
     const db = await getDb(env);
     const property = new URL(request.url).searchParams.get("property");
     if (property) {
-      assertProperty(property);
+      await assertProperty(db, property, true);
       const { results } = await db
         .prepare("SELECT id, width, height FROM photos WHERE property = ? ORDER BY position, id")
         .bind(property)
