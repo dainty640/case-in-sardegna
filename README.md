@@ -87,7 +87,7 @@ The repo `case-in-sardegna` on GitHub is connected to Cloudflare Pages; every ch
 
 ## Behind the scenes
 
-Home, "Le nostre case", contact, privacy and listing pages are completed by the server on every visit: the houses row and cards come from the dashboard, and each page gets its full address, Italian/English alternates for Google, and a share preview (title, description, picture) for WhatsApp and social media.
+Home, "Le nostre case", contact, privacy and listing pages are completed by the server on every visit: the house cards come from the dashboard, and each page gets its full address, Italian/English alternates for Google, and a share preview (title, description, picture) for WhatsApp and social media.
 
 ## Editing text yourself
 

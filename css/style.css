@@ -754,10 +754,6 @@ section.listing-section { padding-top: clamp(20px, 3vw, 36px); }
 .booking-panel { scroll-margin-top: 96px; }
 .property-card-cin { font-size: 0.75rem; color: var(--text-muted); margin-right: auto; }
 
-/* Home: houses row */
-.home-homes .section-intro { margin-bottom: 36px; }
-.home-homes .property-grid { margin-bottom: 8px; }
-
 /* Privacy page */
 .legal-text { max-width: 780px; }
 .legal-text h2 { font-size: 1.35rem; margin-top: 1.6em; }
