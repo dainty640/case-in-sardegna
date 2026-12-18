@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
-<body class="theme-warm">
+<body>
 
 <header class="site-header">
   <div class="container">
@@ -35,19 +35,13 @@
 </div>
 
 <section>
-  <div class="container contact-grid">
-    <div class="contact-info">
-      <h2>Dettagli di contatto</h2>
-      <p>Rispondiamo solitamente entro un giorno lavorativo.</p>
-      <ul>
-        <li><strong>Email:</strong> info@casesardegna.com</li>
-        <li><strong>Telefono:</strong> +39 000 000 0000</li>
-      </ul>
-    </div>
+  <div class="container contact-single">
 
     <div class="contact-form-wrap">
-      <h2>Invia un messaggio</h2>
-      <form class="contact-form" action="#" method="post">
+      <h2>Scrivici un messaggio</h2>
+      <p class="contact-sub">Rispondiamo di solito entro un giorno lavorativo.</p>
+      <form class="contact-form" data-success="Grazie! Il tuo messaggio è arrivato, ti risponderemo al più presto." data-error="Non è stato possibile inviare il messaggio. Riprova tra poco.">
+        <div class="hp-field" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
         <div>
           <label for="name">Nome</label>
           <input type="text" id="name" name="name" placeholder="Il tuo nome completo" required>
@@ -55,6 +49,10 @@
         <div>
           <label for="email">Email</label>
           <input type="email" id="email" name="email" placeholder="tu@esempio.com" required>
+        </div>
+        <div>
+          <label for="phone">Telefono <span class="optional">(facoltativo)</span></label>
+          <input type="tel" id="phone" name="phone" placeholder="+39 ..." autocomplete="tel">
         </div>
         <div>
           <label for="message">Messaggio</label>
@@ -68,6 +66,7 @@
 
 <footer class="site-footer">
   <div class="container">
+    <div class="footer-logo">Case in <span>Sardegna</span></div>
     <div class="footer-links">
       <a href="index.html">Home</a>
       <a href="accommodations.html">Alloggi</a>
@@ -77,5 +76,6 @@
   </div>
 </footer>
 
+<script src="js/contact-form.js"></script>
 </body>
 </html>

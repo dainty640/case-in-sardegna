@@ -1,315 +1,250 @@
 /*
-  Dependency-free booking calendar + price calculator.
+  Booking calendar + price calculator + request form (no dependencies).
 
-  How it works
-  ------------
-  - Reads a small JSON file (in /data/) listing nightly rates by date range
-    ("seasons") and any already-booked date ranges ("blocked").
-  - Renders a one-month-at-a-time calendar. Past dates and blocked dates
-    are disabled. The guest clicks a check-in day, then a check-out day.
-  - The total price is calculated client-side by adding up the nightly
-    rate for every night in the selected range.
-  - Once a valid range is selected, the request form (name/email/message)
-    is revealed with the dates and price filled into a hidden field, so
-    whoever receives the form submission sees exactly what was requested.
+  - Reads prices and booked dates live from /api/availability?property=...
+    (managed in the dashboard at /admin/).
+  - Past and booked days are disabled; booked days are shown struck through.
+  - A booked day can still be chosen as a DEPARTURE day (same-day changeover).
+  - After choosing dates, the guest sees the total and can send a request,
+    which is saved for the owners to confirm in /admin/.
 
-  This does NOT talk to Airbnb/Booking.com or take payment — it's a
-  self-hosted "check availability + get a quote" tool. You keep the
-  rates and already-booked dates up to date by editing the JSON file in
-  /data/ (see README.md).
+  Markup:  <div class="booking-calendar-mount" data-property="casa-bella"
+                data-locale="it-IT" data-labels='{...}'></div>
 */
 
 (function () {
   "use strict";
 
-  const MS_PER_DAY = 86400000;
-
-  function toDateKey(d) {
+  function addDays(key, n) {
+    const d = new Date(key + "T00:00:00Z");
+    d.setUTCDate(d.getUTCDate() + n);
     return d.toISOString().slice(0, 10);
   }
 
-  function parseDateKey(key) {
-    const [y, m, d] = key.split("-").map(Number);
-    return new Date(Date.UTC(y, m - 1, d));
+  function todayKey() {
+    const n = new Date();
+    return new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())).toISOString().slice(0, 10);
   }
 
-  function startOfTodayUTC() {
-    const now = new Date();
-    return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
-  }
-
-  function inRange(dateKey, fromKey, toKey) {
-    return dateKey >= fromKey && dateKey <= toKey;
-  }
-
-  function rateForNight(dateKey, rates) {
-    for (const season of rates.seasons || []) {
-      if (inRange(dateKey, season.from, season.to)) return season.pricePerNight;
-    }
-    return null;
-  }
-
-  function isBlocked(dateKey, rates) {
-    for (const range of rates.blocked || []) {
-      if (inRange(dateKey, range.from, range.to)) return true;
-    }
-    return false;
-  }
-
-  function formatMoney(amount, currency) {
-    try {
-      return new Intl.NumberFormat(undefined, { style: "currency", currency: currency || "EUR", maximumFractionDigits: 0 }).format(amount);
-    } catch (e) {
-      return (currency || "EUR") + " " + amount;
-    }
-  }
-
-  function formatDate(dateKey, locale) {
-    const d = parseDateKey(dateKey);
-    return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(d);
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
 
   function init(container) {
-    const ratesUrl = container.getAttribute("data-rates");
-    const locale = container.getAttribute("data-locale") || "en";
-    let labels;
-    try {
-      labels = JSON.parse(container.getAttribute("data-labels") || "{}");
-    } catch (e) {
-      labels = {};
-    }
+    const property = container.getAttribute("data-property");
+    const locale = container.getAttribute("data-locale") || "en-GB";
+    const lang = locale.slice(0, 2);
+    let labels = {};
+    try { labels = JSON.parse(container.getAttribute("data-labels") || "{}"); } catch (e) { /* defaults */ }
     const L = Object.assign({
-      prev: "‹",
-      next: "›",
-      checkin: "Check-in",
-      checkout: "Check-out",
-      nights: "nights",
-      total: "Total",
-      selectCheckin: "Select your check-in date",
-      selectCheckout: "Now select your check-out date",
-      noRate: "No rate set for these dates yet — contact us for a quote.",
-      minNights: "Minimum stay",
-      request: "Request this stay",
-      namePlaceholder: "Your full name",
-      emailPlaceholder: "you@example.com",
-      messagePlaceholder: "Anything else we should know?",
-      send: "Send request",
-      nameLabel: "Name",
-      emailLabel: "Email",
-      messageLabel: "Message"
+      checkin: "Check-in", checkout: "Check-out", nights: "nights", night: "night", total: "Total",
+      selectCheckin: "Select your check-in date", selectCheckout: "Now select your check-out date",
+      noRate: "No price is set for some of these dates — please contact us.",
+      minNights: "Minimum stay", available: "Available", selected: "Your stay", booked: "Booked",
+      nameLabel: "Name", emailLabel: "Email", phoneLabel: "Phone (optional)", guestsLabel: "Guests",
+      messageLabel: "Message", namePlaceholder: "Your full name", emailPlaceholder: "you@example.com",
+      guestsPlaceholder: "e.g. 2 adults, 1 child", messagePlaceholder: "Anything else we should know?",
+      send: "Send request", sending: "Sending…",
+      success: "Thank you! Your request has been sent. We'll get back to you within 24 hours.",
+      error: "Something went wrong. Please try again or contact us.",
+      unavailable: "The calendar can't be loaded right now — please contact us for availability.",
+      reset: "Change dates"
     }, labels);
 
-    container.innerHTML = "";
-    const wrap = document.createElement("div");
-    wrap.className = "booking-calendar";
-    container.appendChild(wrap);
+    const fmtDate = (k) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(k + "T00:00:00Z"));
+    let currency = "EUR";
+    const fmtMoney = (n) => {
+      try { return new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: 0 }).format(n); }
+      catch (e) { return n + " " + currency; }
+    };
 
-    const nav = document.createElement("div");
-    nav.className = "booking-cal-nav";
-    nav.innerHTML =
-      '<button type="button" class="booking-cal-prev" aria-label="' + L.prev + '">' + L.prev + "</button>" +
-      '<div class="booking-cal-month"></div>' +
-      '<button type="button" class="booking-cal-next" aria-label="' + L.next + '">' + L.next + "</button>";
-    wrap.appendChild(nav);
+    // Weekday initials, Monday first
+    const weekdays = [];
+    for (let i = 0; i < 7; i++) {
+      weekdays.push(new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, 1 + i))));
+    }
 
-    const grid = document.createElement("div");
-    grid.className = "booking-cal-grid";
-    wrap.appendChild(grid);
+    container.innerHTML =
+      '<div class="booking-calendar">' +
+        "<div>" +
+          '<div class="booking-cal-nav">' +
+            '<button type="button" class="booking-cal-prev" aria-label="‹">‹</button>' +
+            '<div class="booking-cal-month"></div>' +
+            '<button type="button" class="booking-cal-next" aria-label="›">›</button>' +
+          "</div>" +
+          '<div class="booking-cal-weekdays">' + weekdays.map((w) => "<span>" + esc(w) + "</span>").join("") + "</div>" +
+          '<div class="booking-cal-grid"></div>' +
+          '<div class="booking-cal-legend"><span>' + esc(L.available) + '</span><span class="lg-selected">' + esc(L.selected) +
+            '</span><span class="lg-booked">' + esc(L.booked) + "</span></div>" +
+        "</div>" +
+        '<div class="booking-cal-side">' +
+          '<div class="booking-cal-summary"></div>' +
+          '<div class="booking-request-form" hidden>' +
+            '<form class="booking-form" novalidate>' +
+              '<div class="hp-field" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>' +
+              "<div><label>" + esc(L.nameLabel) + '</label><input type="text" name="name" placeholder="' + esc(L.namePlaceholder) + '" required autocomplete="name"></div>' +
+              "<div><label>" + esc(L.emailLabel) + '</label><input type="email" name="email" placeholder="' + esc(L.emailPlaceholder) + '" required autocomplete="email"></div>' +
+              '<div class="form-row">' +
+                "<div><label>" + esc(L.phoneLabel) + '</label><input type="tel" name="phone" autocomplete="tel"></div>' +
+                "<div><label>" + esc(L.guestsLabel) + '</label><input type="text" name="guests" placeholder="' + esc(L.guestsPlaceholder) + '"></div>' +
+              "</div>" +
+              "<div><label>" + esc(L.messageLabel) + '</label><textarea name="message" placeholder="' + esc(L.messagePlaceholder) + '"></textarea></div>' +
+              '<p class="booking-error" hidden></p>' +
+              '<button type="submit" class="btn btn-primary">' + esc(L.send) + "</button>" +
+            "</form>" +
+          "</div>" +
+        "</div>" +
+      "</div>";
 
-    const summary = document.createElement("div");
-    summary.className = "booking-cal-summary";
-    wrap.appendChild(summary);
-
-    const formBox = document.createElement("div");
-    formBox.className = "booking-request-form";
-    formBox.hidden = true;
-    formBox.innerHTML =
-      '<form class="booking-form" action="#" method="post">' +
-      '<input type="hidden" name="stay" class="booking-stay-field">' +
-      "<div>" +
-      '<label>' + L.nameLabel + "</label>" +
-      '<input type="text" name="name" placeholder="' + L.namePlaceholder + '" required>' +
-      "</div>" +
-      "<div>" +
-      '<label>' + L.emailLabel + "</label>" +
-      '<input type="email" name="email" placeholder="' + L.emailPlaceholder + '" required>' +
-      "</div>" +
-      "<div>" +
-      '<label>' + L.messageLabel + "</label>" +
-      '<textarea name="message" placeholder="' + L.messagePlaceholder + '"></textarea>' +
-      "</div>" +
-      '<button type="submit" class="btn btn-primary">' + L.send + "</button>" +
-      "</form>";
-    wrap.appendChild(formBox);
+    const $ = (sel) => container.querySelector(sel);
+    const grid = $(".booking-cal-grid");
+    const summary = $(".booking-cal-summary");
+    const formBox = $(".booking-request-form");
+    const form = $(".booking-form");
+    const errorEl = $(".booking-error");
 
     let rates = null;
-    let viewYear, viewMonth; // viewMonth is 0-indexed
-    let checkin = null; // dateKey
-    let checkout = null; // dateKey
+    let checkin = null, checkout = null;
+    const today = todayKey();
+    let viewYear = Number(today.slice(0, 4)), viewMonth = Number(today.slice(5, 7)) - 1;
 
-    const today = startOfTodayUTC();
-    viewYear = today.getUTCFullYear();
-    viewMonth = today.getUTCMonth();
+    const rateFor = (k) => {
+      for (const s of rates.seasons) if (k >= s.from && k <= s.to) return s.pricePerNight;
+      return null;
+    };
+    const isBooked = (k) => rates.blocked.some((b) => k >= b.from && k <= b.to);
+    const nightOk = (k) => k >= today && !isBooked(k) && rateFor(k) !== null;
+    function rangeOk(a, b) { // every night from a to the night before b
+      for (let k = a; k < b; k = addDays(k, 1)) if (!nightOk(k)) return false;
+      return true;
+    }
 
-    fetch(ratesUrl)
-      .then((r) => r.json())
-      .then((data) => {
-        rates = data;
-        render();
-      })
+    fetch("/api/availability?property=" + encodeURIComponent(property))
+      .then((r) => { if (!r.ok) throw new Error(); return r.json(); })
+      .then((data) => { rates = data; currency = data.currency || "EUR"; render(); })
       .catch(() => {
-        summary.textContent = L.noRate;
+        $(".booking-calendar").innerHTML = '<p class="booking-cal-hint">' + esc(L.unavailable) + "</p>";
       });
 
     function render() {
-      renderMonthLabel();
+      $(".booking-cal-month").textContent = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" })
+        .format(new Date(Date.UTC(viewYear, viewMonth, 1)));
+      const atStart = viewYear === Number(today.slice(0, 4)) && viewMonth === Number(today.slice(5, 7)) - 1;
+      $(".booking-cal-prev").disabled = atStart;
+      $(".booking-cal-prev").style.visibility = atStart ? "hidden" : "visible";
       renderGrid();
       renderSummary();
     }
 
-    function renderMonthLabel() {
-      const d = new Date(Date.UTC(viewYear, viewMonth, 1));
-      nav.querySelector(".booking-cal-month").textContent =
-        new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(d);
-    }
-
     function renderGrid() {
       grid.innerHTML = "";
-      const firstOfMonth = new Date(Date.UTC(viewYear, viewMonth, 1));
-      const startWeekday = (firstOfMonth.getUTCDay() + 6) % 7; // Monday = 0
-      const daysInMonth = new Date(Date.UTC(viewYear, viewMonth + 1, 0)).getUTCDate();
-
-      for (let i = 0; i < startWeekday; i++) {
-        const blank = document.createElement("div");
-        blank.className = "booking-cal-day booking-cal-blank";
-        grid.appendChild(blank);
+      const first = new Date(Date.UTC(viewYear, viewMonth, 1));
+      const offset = (first.getUTCDay() + 6) % 7;
+      const days = new Date(Date.UTC(viewYear, viewMonth + 1, 0)).getUTCDate();
+      for (let i = 0; i < offset; i++) {
+        const b = document.createElement("div");
+        b.className = "booking-cal-day booking-cal-blank";
+        grid.appendChild(b);
       }
-
-      for (let day = 1; day <= daysInMonth; day++) {
-        const date = new Date(Date.UTC(viewYear, viewMonth, day));
-        const key = toDateKey(date);
+      for (let d = 1; d <= days; d++) {
+        const k = new Date(Date.UTC(viewYear, viewMonth, d)).toISOString().slice(0, 10);
         const cell = document.createElement("button");
         cell.type = "button";
         cell.className = "booking-cal-day";
-        cell.textContent = String(day);
+        cell.textContent = d;
 
-        const isPast = key < toDateKey(today);
-        const blocked = rates && isBlocked(key, rates);
-        const hasRate = rates && rateForNight(key, rates) !== null;
+        const choosingCheckout = checkin && !checkout && k > checkin;
+        const selectable = choosingCheckout ? rangeOk(checkin, k) : nightOk(k);
 
-        if (isPast || blocked || !hasRate) {
-          cell.classList.add("is-disabled");
+        if (!selectable) {
           cell.disabled = true;
+          cell.classList.add("is-disabled");
+          if (k >= today && isBooked(k)) cell.classList.add("is-booked");
         } else {
-          cell.addEventListener("click", () => onDayClick(key));
+          cell.addEventListener("click", () => pick(k));
         }
-
-        if (checkin && key === checkin) cell.classList.add("is-checkin");
-        if (checkout && key === checkout) cell.classList.add("is-checkout");
-        if (checkin && checkout && key > checkin && key < checkout) cell.classList.add("is-in-range");
-
+        if (k === checkin) cell.classList.add("is-checkin");
+        if (k === checkout) cell.classList.add("is-checkout");
+        if (checkin && checkout && k > checkin && k < checkout) cell.classList.add("is-in-range");
         grid.appendChild(cell);
       }
     }
 
-    function onDayClick(key) {
-      if (!checkin || (checkin && checkout)) {
-        checkin = key;
-        checkout = null;
-      } else if (key > checkin) {
-        // verify every night between checkin and key is available
-        let ok = true;
-        let cursor = parseDateKey(checkin);
-        const end = parseDateKey(key);
-        while (cursor < end) {
-          const cKey = toDateKey(cursor);
-          if (isBlocked(cKey, rates) || rateForNight(cKey, rates) === null) {
-            ok = false;
-            break;
-          }
-          cursor = new Date(cursor.getTime() + MS_PER_DAY);
-        }
-        if (ok) {
-          checkout = key;
-        } else {
-          checkin = key;
-          checkout = null;
-        }
-      } else {
-        checkin = key;
-        checkout = null;
-      }
+    function pick(k) {
+      if (!checkin || checkout || k <= checkin) { checkin = k; checkout = null; }
+      else if (rangeOk(checkin, k)) { checkout = k; }
+      else { checkin = k; checkout = null; }
       render();
     }
 
     function renderSummary() {
       if (!checkin) {
-        summary.innerHTML = '<p class="booking-cal-hint">' + L.selectCheckin + "</p>";
+        summary.innerHTML = '<p class="booking-cal-hint">' + esc(L.selectCheckin) + "</p>" +
+          (rates.minNights > 1 ? '<p class="booking-cal-hint">' + esc(L.minNights) + ": " + rates.minNights + " " + esc(L.nights) + "</p>" : "");
         formBox.hidden = true;
         return;
       }
-      if (checkin && !checkout) {
-        summary.innerHTML =
-          '<p class="booking-cal-hint">' + L.checkin + ": <strong>" + formatDate(checkin, locale) + "</strong> — " + L.selectCheckout + "</p>";
+      if (!checkout) {
+        summary.innerHTML = '<p class="booking-cal-hint">' + esc(L.checkin) + ": <strong>" + esc(fmtDate(checkin)) + "</strong></p>" +
+          '<p class="booking-cal-hint">' + esc(L.selectCheckout) + "</p>";
         formBox.hidden = true;
         return;
       }
-
-      let cursor = parseDateKey(checkin);
-      const end = parseDateKey(checkout);
-      let nights = 0;
-      let total = 0;
-      let allRated = true;
-      while (cursor < end) {
-        const cKey = toDateKey(cursor);
-        const rate = rateForNight(cKey, rates);
-        if (rate === null) allRated = false;
-        else total += rate;
+      let nights = 0, total = 0, missing = false;
+      for (let k = checkin; k < checkout; k = addDays(k, 1)) {
+        const r = rateFor(k);
+        if (r === null) missing = true; else total += r;
         nights++;
-        cursor = new Date(cursor.getTime() + MS_PER_DAY);
       }
-
-      const minNights = rates.minNights || 1;
-      let html =
-        '<div class="booking-cal-dates">' +
-        "<span>" + L.checkin + ": <strong>" + formatDate(checkin, locale) + "</strong></span>" +
-        "<span>" + L.checkout + ": <strong>" + formatDate(checkout, locale) + "</strong></span>" +
-        "</div>";
-
-      if (!allRated) {
-        html += '<p class="booking-cal-hint">' + L.noRate + "</p>";
+      let html = '<div class="booking-cal-dates"><span>' + esc(L.checkin) + ": <strong>" + esc(fmtDate(checkin)) + "</strong></span><span>" +
+        esc(L.checkout) + ": <strong>" + esc(fmtDate(checkout)) + "</strong></span></div>";
+      if (missing) {
+        summary.innerHTML = html + '<p class="booking-cal-hint">' + esc(L.noRate) + "</p>";
+        formBox.hidden = true;
+        return;
+      }
+      html += '<p class="booking-cal-total">' + nights + " " + esc(nights === 1 ? L.night : L.nights) + " · <strong>" + esc(fmtMoney(total)) + "</strong> " + esc(L.total.toLowerCase()) + "</p>";
+      if (nights < rates.minNights) {
+        html += '<p class="booking-error">' + esc(L.minNights) + ": " + rates.minNights + " " + esc(L.nights) + "</p>";
         summary.innerHTML = html;
         formBox.hidden = true;
         return;
       }
-
-      html +=
-        '<p class="booking-cal-total">' + nights + " " + L.nights + " · " +
-        "<strong>" + formatMoney(total, rates.currency) + "</strong> " + L.total.toLowerCase() + "</p>";
-
-      if (nights < minNights) {
-        html += '<p class="booking-cal-hint">' + L.minNights + ": " + minNights + "+ </p>";
-      }
-
       summary.innerHTML = html;
-
-      const stayField = formBox.querySelector(".booking-stay-field");
-      stayField.value =
-        formatDate(checkin, locale) + " \u2192 " + formatDate(checkout, locale) +
-        " (" + nights + " " + L.nights + ", " + formatMoney(total, rates.currency) + ")";
       formBox.hidden = false;
     }
 
-    nav.querySelector(".booking-cal-prev").addEventListener("click", () => {
-      viewMonth--;
-      if (viewMonth < 0) { viewMonth = 11; viewYear--; }
-      render();
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      errorEl.hidden = true;
+      const fd = new FormData(form);
+      const payload = Object.fromEntries(fd.entries());
+      if (!payload.name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email.trim())) {
+        errorEl.textContent = L.nameLabel + " / " + L.emailLabel + " ✱";
+        errorEl.hidden = false;
+        return;
+      }
+      Object.assign(payload, { property, checkin, checkout, lang });
+      const btn = form.querySelector("button[type=submit]");
+      btn.disabled = true;
+      btn.textContent = L.sending;
+      fetch("/api/request", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) })
+        .then((r) => r.json().then((data) => ({ ok: r.ok, data })))
+        .then(({ ok, data }) => {
+          if (!ok) throw new Error(data.error || L.error);
+          summary.innerHTML = '<div class="booking-success">' + esc(L.success) + "</div>";
+          formBox.hidden = true;
+          form.reset();
+        })
+        .catch((err) => {
+          errorEl.textContent = err.message && err.message !== "Failed to fetch" ? err.message : L.error;
+          errorEl.hidden = false;
+        })
+        .finally(() => { btn.disabled = false; btn.textContent = L.send; });
     });
-    nav.querySelector(".booking-cal-next").addEventListener("click", () => {
-      viewMonth++;
-      if (viewMonth > 11) { viewMonth = 0; viewYear++; }
-      render();
-    });
+
+    $(".booking-cal-prev").addEventListener("click", () => { if (--viewMonth < 0) { viewMonth = 11; viewYear--; } render(); });
+    $(".booking-cal-next").addEventListener("click", () => { if (++viewMonth > 11) { viewMonth = 0; viewYear++; } render(); });
   }
 
   document.addEventListener("DOMContentLoaded", () => {

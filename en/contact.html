@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../css/style.css">
 </head>
-<body class="theme-warm">
+<body>
 
 <header class="site-header">
   <div class="container">
@@ -35,19 +35,13 @@
 </div>
 
 <section>
-  <div class="container contact-grid">
-    <div class="contact-info">
-      <h2>Contact details</h2>
-      <p>We usually reply within one business day.</p>
-      <ul>
-        <li><strong>Email:</strong> info@casesardegna.com</li>
-        <li><strong>Phone:</strong> +39 000 000 0000</li>
-      </ul>
-    </div>
+  <div class="container contact-single">
 
     <div class="contact-form-wrap">
-      <h2>Send a message</h2>
-      <form class="contact-form" action="#" method="post">
+      <h2>Send us a message</h2>
+      <p class="contact-sub">We usually reply within one working day.</p>
+      <form class="contact-form" data-success="Thank you! Your message has arrived — we'll be in touch soon." data-error="Your message couldn't be sent. Please try again in a moment.">
+        <div class="hp-field" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
         <div>
           <label for="name">Name</label>
           <input type="text" id="name" name="name" placeholder="Your full name" required>
@@ -55,6 +49,10 @@
         <div>
           <label for="email">Email</label>
           <input type="email" id="email" name="email" placeholder="you@example.com" required>
+        </div>
+        <div>
+          <label for="phone">Phone <span class="optional">(optional)</span></label>
+          <input type="tel" id="phone" name="phone" placeholder="+39 ..." autocomplete="tel">
         </div>
         <div>
           <label for="message">Message</label>
@@ -68,6 +66,7 @@
 
 <footer class="site-footer">
   <div class="container">
+    <div class="footer-logo">Case in <span>Sardegna</span></div>
     <div class="footer-links">
       <a href="index.html">Home</a>
       <a href="accommodations.html">Accommodations</a>
@@ -77,5 +76,6 @@
   </div>
 </footer>
 
+<script src="../js/contact-form.js"></script>
 </body>
 </html>
