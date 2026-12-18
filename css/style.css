@@ -372,3 +372,203 @@ form.contact-form textarea { min-height: 140px; resize: vertical; }
 
   .contact-grid { grid-template-columns: 1fr; }
 }
+
+/* ===========================================================
+   Accommodations — card grid
+   =========================================================== */
+
+.property-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 32px;
+}
+
+.property-card {
+  background: #fff;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(46, 42, 38, 0.08);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.property-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 36px rgba(46, 42, 38, 0.14);
+}
+
+.property-card-photo { height: 220px; }
+.property-card-photo img { width: 100%; height: 100%; object-fit: cover; }
+
+.property-card-body { padding: 24px 26px 28px; flex: 1; display: flex; flex-direction: column; }
+
+.property-card-location {
+  font-size: 0.85rem;
+  color: var(--terracotta);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+}
+
+.property-card-body h3 { margin-bottom: 8px; }
+
+.property-card-body p.teaser { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 18px; }
+
+.property-card-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.property-card-details span {
+  background: var(--sand);
+  padding: 5px 12px;
+  border-radius: 999px;
+}
+
+.property-card-footer {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.property-card-price {
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  color: var(--terracotta);
+}
+
+.property-card-price small {
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+@media (max-width: 760px) {
+  .property-grid { grid-template-columns: 1fr; }
+}
+
+/* ===========================================================
+   Property detail page
+   =========================================================== */
+
+.breadcrumb {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  margin-bottom: 18px;
+}
+
+.breadcrumb a { color: var(--sea-blue); font-weight: 600; }
+
+.detail-location {
+  font-size: 0.9rem;
+  color: var(--terracotta);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 48px;
+  align-items: start;
+}
+
+.detail-info .listing-details { margin: 20px 0 24px; }
+
+.detail-amenities {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 28px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 20px;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+.detail-amenities li::before { content: "✓ "; color: var(--olive); font-weight: 700; }
+
+@media (max-width: 860px) {
+  .detail-grid { grid-template-columns: 1fr; }
+}
+
+/* ---------- Carousel ---------- */
+
+.carousel {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(46, 42, 38, 0.1);
+  background: #000;
+}
+
+.carousel-track {
+  display: flex;
+  transition: transform 0.4s ease;
+}
+
+.carousel-track img {
+  width: 100%;
+  flex: 0 0 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.carousel-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(255,255,255,0.9);
+  border: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  font-size: 1.1rem;
+  color: var(--sea-blue);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+
+.carousel-btn:hover { background: #fff; }
+.carousel-prev { left: 14px; }
+.carousel-next { right: 14px; }
+
+.carousel-dots {
+  position: absolute;
+  bottom: 14px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.carousel-dots button {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255,255,255,0.6);
+  cursor: pointer;
+  padding: 0;
+}
+
+.carousel-dots button.active { background: #fff; }
+
+@media (max-width: 760px) {
+  .property-card-footer { flex-direction: column; align-items: flex-start; }
+}

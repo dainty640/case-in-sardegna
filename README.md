@@ -2,11 +2,13 @@
 
 ## What's in this folder
 
-- `index.html` — home page (hero + both properties, brief)
-- `accommodations.html` — full listings for Casa Bella and Villa Azzurra, each with a booking calendar embed
+- `index.html` — home page (hero with the real Capo Testa photo, short intro, link through to Accommodations)
+- `accommodations.html` — card grid of both properties (photo, location, short teaser, price) — click a card to open its full page
+- `casa-bella.html` / `villa-azzurra.html` — one page per property: photo carousel, full description, amenities list, and a booking calendar embed
 - `contact.html` — contact details + message form
 - `css/style.css` — all styling (Mediterranean theme: terracotta, olive, sand, sea blue, off-white; Playfair Display + Nunito Sans)
-- `images/` — placeholder photos (hero, Casa Bella, Villa Azzurra) — swap these for the real photos when your friend sends them, keeping the same file names
+- `js/carousel.js` — small dependency-free photo carousel used on the property pages; works with any number of photos (nav arrows/dots auto-hide if there's only one)
+- `images/` — `hero-coast.jpg` is the real photo you sent (Capo Testa); `casa-bella.jpg` and `villa-azzurra.jpg` are still the flat-illustration placeholders — swap in real photos whenever you're ready, keeping the same file names (or add more and list them in the relevant page's `.carousel-track` to grow the carousel)
 
 ## Getting it live — GitHub + Cloudflare Pages
 
