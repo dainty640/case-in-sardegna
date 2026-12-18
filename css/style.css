@@ -122,6 +122,9 @@ img { max-width: 100%; display: block; }
   color: var(--terracotta);
 }
 
+/* Language button shown next to the menu icon on phones */
+.lang-mobile { display: none; }
+
 .nav-toggle {
   display: none;
   background: none;
@@ -610,6 +613,21 @@ form.booking-form textarea { min-height: 90px; resize: vertical; }
 @media (max-width: 760px) {
   .site-nav { display: none; }
   .nav-toggle { display: block; }
+
+  .lang-mobile {
+    display: inline-flex;
+    align-items: center;
+    margin-left: auto;
+    margin-right: 14px;
+    padding: 5px 13px;
+    border: 1.5px solid rgba(195, 100, 58, 0.45);
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.88rem;
+    letter-spacing: 0.04em;
+    color: var(--terracotta);
+  }
+  .site-nav li.lang-switch { display: none; }
 
   .site-nav.open {
     display: block;
